@@ -47,14 +47,15 @@ public sealed class CatPrinterJobOptions
     public static CatPrinterJobOptions FromSettings(
         PrinterSettings settings,
         PrinterProfile? profile = null,
-        ushort? energy = null)
+        ushort? energy = null,
+        byte? speed = null)
     {
         profile ??= PrinterProfile.Resolve(settings.DeviceName);
         return new CatPrinterJobOptions
         {
             Profile = profile,
             PaperWidth = settings.PaperWidth,
-            Speed = settings.Speed,
+            Speed = speed ?? settings.Speed,
             Energy = energy ?? settings.ImageEnergy,
             DrawingMode = settings.DrawingMode,
             FeedLines = settings.FeedLines,

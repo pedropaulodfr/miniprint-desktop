@@ -553,6 +553,12 @@ public sealed partial class VisualEditorViewModel
             case "image":
                 ChooseImage();
                 break;
+            case "barcode":
+                AddAt(CreateBarcodeElement(), insertX, insertY);
+                break;
+            case "qrcode":
+                AddAt(CreateQrCodeElement(), insertX, insertY);
+                break;
             case "field-new":
                 RequestFieldEditor(null);
                 break;
@@ -1734,6 +1740,11 @@ public static class PaletteCatalog
             new PaletteItem { Id = "rectFilled", Label = "Retângulo preenchido", Glyph = "\uE73A", Hint = "Bloco preto", Keywords = new[] { "retangulo", "preenchido", "bloco" } },
             new PaletteItem { Id = "spacer", Label = "Espaçador", Glyph = "\uE8A1", Hint = "Espaço em branco entre elementos", Keywords = new[] { "espaco", "espacador" } },
             new PaletteItem { Id = "image", Label = "Imagem...", Glyph = "\uEB9F", Hint = "Logotipo ou figura (PNG, JPG, BMP)", Keywords = new[] { "imagem", "logo", "figura" } },
+        }),
+        new PaletteGroupTemplate("Códigos", "\uE8EC", new[]
+        {
+            new PaletteItem { Id = "barcode", Label = "Código de barras", Glyph = "\uE8EC", Hint = "Code 128, Code 39, EAN-13 ou EAN-8", Keywords = new[] { "codigo", "barras", "barcode", "ean", "code128" } },
+            new PaletteItem { Id = "qrcode", Label = "QR Code", Glyph = "\uE8B0", Hint = "QR Code com correção de erro", Keywords = new[] { "qr", "qrcode", "codigo", "2d" } },
         }),
         new PaletteGroupTemplate("Estruturas prontas", "\uE8F1", new[]
         {

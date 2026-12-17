@@ -106,6 +106,56 @@
                 </StackPanel>
             </Border>
 
+            <!-- Modo de papel e etiquetas -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Modo de papel e etiquetas adesivas" Style="{StaticResource SectionHeader}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Modo de impressão" Style="{StaticResource Label}" />
+                            <ComboBox ItemsSource="{Binding PaperModes}" SelectedItem="{Binding PaperMode}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Energia das etiquetas (0xAF)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding Labels.Energy}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Velocidade das etiquetas (0xBD)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding Labels.Speed}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Limiar preto/branco" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding Labels.Threshold}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Avanço final (pontos; 0 = global)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding Labels.FinalFeedPoints}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0" TextWrapping="Wrap"
+                               Text="O modo adesivo usa os mesmos serviços de conexão e o mesmo raster do modo convencional. Formatos e modelos de etiqueta ficam em label-formats.json e labels.json, na pasta de dados." />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="A SC03h-5718 não possui sensor de gap nem marca preta identificados no protocolo: o alinhamento inicial do rolo é manual e o avanço usa o comando 0xA1 confirmado no equipamento." />
+                </StackPanel>
+            </Border>
+
             <!-- Comunicação -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                 <StackPanel>

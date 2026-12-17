@@ -242,7 +242,8 @@ public sealed class PrinterService : IAsyncDisposable
         PrinterSettings settings,
         IProgress<PrintProgress>? progress = null,
         CancellationToken cancellationToken = default,
-        ushort? energyOverride = null)
+        ushort? energyOverride = null,
+        byte? speedOverride = null)
     {
         if (_client is null || _transport is null || !_transport.IsConnected)
         {
@@ -268,10 +269,10 @@ public sealed class PrinterService : IAsyncDisposable
         }
 
         var energy = energyOverride
-                     ?? (document.Kind is PrintJobKind.Text or PrintJobKind.Modelo
+                     ?? (document.Kind is PrintJobKind.Text or PrintJobKind.Modelo or PrintJobKind.Etiqueta
                          ? settings.TextEnergy
                          : settings.ImageEnergy);
-        var options = CatPrinterJobOptions.FromSettings(effective, null, energy);
+        var options = CatPrinterJobOptions.FromSettings(effective, null, energy, speedOverride);
 
         var result = await _client.PrintAsync(document, options, effective, progress, cancellationToken);
 

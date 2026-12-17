@@ -11,6 +11,40 @@ public enum LayoutElementKind
     Imagem,
     Linha,
     Retangulo,
+
+    /// <summary>Código de barras linear (Code 128, Code 39, EAN-13, EAN-8).</summary>
+    CodigoBarras,
+
+    /// <summary>QR Code (modo byte, com nível de correção de erro).</summary>
+    QrCode,
+}
+
+/// <summary>Simbologias de código de barras efetivamente implementadas.</summary>
+public enum BarcodeSymbology
+{
+    /// <summary>Code 128 (subconjunto B/C automático): aceita texto e números.</summary>
+    Code128,
+
+    /// <summary>Code 39: apenas maiúsculas, dígitos e poucos símbolos.</summary>
+    Code39,
+
+    /// <summary>EAN-13: 12 ou 13 dígitos, com dígito verificador.</summary>
+    Ean13,
+
+    /// <summary>EAN-8: 7 ou 8 dígitos, com dígito verificador.</summary>
+    Ean8,
+
+    /// <summary>QR Code: matriz bidimensional com nível de correção de erro.</summary>
+    QrCode,
+}
+
+/// <summary>Nível de correção de erro do QR Code (L, M, Q, H).</summary>
+public enum QrErrorLevel
+{
+    Baixo,
+    Medio,
+    Quartil,
+    Alto,
 }
 
 /// <summary>O que fazer quando o texto não cabe na caixa do elemento.</summary>
@@ -68,6 +102,13 @@ public sealed class LayoutElement : TemplateObservable
     private double _cropRight;
     private double _cropTop;
     private double _cropBottom;
+    private string _barcodeContent = "1234567890";
+    private BarcodeSymbology _barcodeSymbology = BarcodeSymbology.Code128;
+    private bool _showBarcodeText = true;
+    private int _barcodeMargin = 4;
+    private QrErrorLevel _qrErrorLevel = QrErrorLevel.Medio;
+    private bool _isOutOfBounds;
+    private bool _isSelected;
 
     public Guid Id
     {
@@ -88,6 +129,9 @@ public sealed class LayoutElement : TemplateObservable
                 OnPropertyChanged(nameof(IsImage));
                 OnPropertyChanged(nameof(IsLine));
                 OnPropertyChanged(nameof(IsRectangle));
+                OnPropertyChanged(nameof(IsBarcode));
+                OnPropertyChanged(nameof(IsQrCode));
+                OnPropertyChanged(nameof(IsCode));
                 OnPropertyChanged(nameof(ShowsText));
             }
         }
@@ -319,6 +363,58 @@ public sealed class LayoutElement : TemplateObservable
         set => SetProperty(ref _filled, value);
     }
 
+    // ---------- códigos ----------
+
+    /// <summary>
+    /// Conteúdo do código. Aceita campos na forma <c>{{chave}}</c>, resolvidos
+    /// na renderização como qualquer texto dinâmico.
+    /// </summary>
+    public string BarcodeContent
+    {
+        get => _barcodeContent;
+        set
+        {
+            if (SetProperty(ref _barcodeContent, value ?? string.Empty))
+            {
+                OnPropertyChanged(nameof(CodeSummary));
+            }
+        }
+    }
+
+    /// <summary>Simbologia do código de barras linear.</summary>
+    public BarcodeSymbology BarcodeSymbology
+    {
+        get => _barcodeSymbology;
+        set
+        {
+            if (SetProperty(ref _barcodeSymbology, value))
+            {
+                OnPropertyChanged(nameof(CodeSummary));
+            }
+        }
+    }
+
+    /// <summary>Mostra o conteúdo em texto sob as barras.</summary>
+    public bool ShowBarcodeText
+    {
+        get => _showBarcodeText;
+        set => SetProperty(ref _showBarcodeText, value);
+    }
+
+    /// <summary>Margem de segurança (zona de silêncio) em módulos do código.</summary>
+    public int BarcodeMargin
+    {
+        get => _barcodeMargin;
+        set => SetProperty(ref _barcodeMargin, Math.Clamp(value, 0, 20));
+    }
+
+    /// <summary>Nível de correção de erro do QR Code.</summary>
+    public QrErrorLevel QrErrorLevel
+    {
+        get => _qrErrorLevel;
+        set => SetProperty(ref _qrErrorLevel, value);
+    }
+
     // ---------- derivados ----------
 
     [JsonIgnore]
@@ -329,6 +425,8 @@ public sealed class LayoutElement : TemplateObservable
         LayoutElementKind.Imagem => "Imagem",
         LayoutElementKind.Linha => "Linha",
         LayoutElementKind.Retangulo => "Retângulo",
+        LayoutElementKind.CodigoBarras => "Código de barras",
+        LayoutElementKind.QrCode => "QR Code",
         _ => Kind.ToString(),
     };
 
@@ -341,6 +439,8 @@ public sealed class LayoutElement : TemplateObservable
         LayoutElementKind.Imagem => "\uEB9F",
         LayoutElementKind.Linha => "\uE738",
         LayoutElementKind.Retangulo => "\uE739",
+        LayoutElementKind.CodigoBarras => "\uE8EC",
+        LayoutElementKind.QrCode => "\uE8B0",
         _ => "\uE7C3",
     };
 
@@ -360,7 +460,46 @@ public sealed class LayoutElement : TemplateObservable
     public bool IsRectangle => Kind == LayoutElementKind.Retangulo;
 
     [JsonIgnore]
+    public bool IsBarcode => Kind == LayoutElementKind.CodigoBarras;
+
+    [JsonIgnore]
+    public bool IsQrCode => Kind == LayoutElementKind.QrCode;
+
+    /// <summary>Elemento é um código (de barras ou QR).</summary>
+    [JsonIgnore]
+    public bool IsCode => IsBarcode || IsQrCode;
+
+    [JsonIgnore]
     public bool ShowsText => IsText || IsField;
+
+    /// <summary>Resumo do código mostrado no canvas e na lista de camadas.</summary>
+    [JsonIgnore]
+    public string CodeSummary
+    {
+        get
+        {
+            var content = string.IsNullOrWhiteSpace(BarcodeContent) ? "(vazio)" : BarcodeContent;
+            if (content.Length > 26)
+            {
+                content = content[..26] + "…";
+            }
+
+            return IsQrCode
+                ? $"QR Code · {content}"
+                : $"{BarcodeSymbology} · {content}";
+        }
+    }
+
+    /// <summary>
+    /// Marcado pelo editor de etiquetas quando o elemento passa da área física
+    /// da etiqueta. Não é gravado no arquivo.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsOutOfBounds
+    {
+        get => _isOutOfBounds;
+        set => SetProperty(ref _isOutOfBounds, value);
+    }
 
     [JsonIgnore]
     public bool IsGrouped => GroupId is not null;
@@ -372,8 +511,6 @@ public sealed class LayoutElement : TemplateObservable
         get => _isSelected;
         set => SetProperty(ref _isSelected, value);
     }
-
-    private bool _isSelected;
 
     [JsonIgnore]
     public bool HasImage => !string.IsNullOrEmpty(ImageData);
@@ -421,6 +558,11 @@ public sealed class LayoutElement : TemplateObservable
         Rotation = Rotation,
         Thickness = Thickness,
         Filled = Filled,
+        BarcodeContent = BarcodeContent,
+        BarcodeSymbology = BarcodeSymbology,
+        ShowBarcodeText = ShowBarcodeText,
+        BarcodeMargin = BarcodeMargin,
+        QrErrorLevel = QrErrorLevel,
         CropLeft = CropLeft,
         CropRight = CropRight,
         CropTop = CropTop,

@@ -33,6 +33,7 @@ public sealed class PrintHistoryEntry
         PrintJobKind.Image => "Imagem",
         PrintJobKind.TestPattern => "Teste",
         PrintJobKind.Modelo => "Modelo",
+        PrintJobKind.Etiqueta => "Etiqueta",
         _ => Kind.ToString(),
     };
 

@@ -126,3 +126,42 @@ O teste também revelou um problema de acessibilidade que afetava qualquer leito
 - o botão "+" de inserir campo (que havia perdido comando e dica na conversão dos ícones) foi restaurado.
 
 **Evidência automatizada:** quatro testes novos (`DeletingTheLastFieldElementRemovesTheField`, `DeletingOneFieldElementKeepsTheOtherFields`, `UnusedFieldIsNotReportedAsUsed`, `RemovingAFieldByCommandUpdatesTheList`) — suíte com **261/261**.
+
+## 11. Rodada 1.3.0 — modo adesivo
+
+Duas suítes novas de UI Automation, com capturas em `_e2e/evidencias/`:
+
+| Roteiro | Verificações | Resultado |
+|---|---|---|
+| `_e2e/05-etiquetas.ps1` | 13 | **13/13** |
+| `_e2e/06-modo-papel.ps1` | 7 | **7/7** |
+
+O que foi exercitado na interface real:
+
+- abrir a aba **Etiquetas**, adicionar os modelos de exemplo e selecionar um;
+- preencher e imprimir uma etiqueta (prévia exata em 1 bit);
+- alternar para **Conteúdos diferentes**, adicionar linhas e conferir o lote de
+  3 etiquetas;
+- gerar a **prévia da tira** (94 mm, 3 etiquetas, 384 pontos de largura);
+- abrir o **editor** com um modelo que contém código de barras e QR Code;
+- alternar **Papel comum ↔ Papel adesivo** na tela Imprimir, na aba Etiquetas e
+  nas Configurações, conferindo a navegação.
+
+Evidências principais: `05-etiquetas-com-exemplos.png`,
+`05-impressao-etiqueta.png`, `05-tira-etiquetas.png`, `05-editor-codigo.png`,
+`06-modo-comum.png`, `06-modo-adesivo.png`, `06-modo-configuracoes.png` e
+`05-zoom-previa.png` (ampliação 4× da etiqueta impressa, mostrando o EAN-8
+legível).
+
+### Bug encontrado e corrigido nesta rodada
+
+| Severidade | Problema | Causa | Correção |
+|---|---|---|---|
+| **Alta (acessibilidade)** | O conteúdo das abas internas (`InnerTabControl`, usado em Imprimir e em Etiquetas) não aparecia na árvore de UI Automation — leitores de tela e a automação viam apenas os cabeçalhos | O template em `Components.xaml` usava `<ContentPresenter ContentSource="SelectedContent"/>` sem `x:Name="PART_SelectedContentHost"`, o mesmo defeito já corrigido no `NavTabControl` na rodada anterior | O host de conteúdo foi nomeado; a árvore passou a expor os campos, botões e textos das abas |
+
+Além disso, a lista de linhas do lote ganhou altura fixa (240 px) para não
+esticar dentro do `TabControl`, e a prévia da etiqueta passou a abrir no maior
+zoom inteiro que mostra a etiqueta inteira.
+
+Nenhuma impressão física foi executada. A validação no papel adesivo segue o
+roteiro de [`ETIQUETAS.md`](ETIQUETAS.md#12-o-que-falta-validar-no-papel).

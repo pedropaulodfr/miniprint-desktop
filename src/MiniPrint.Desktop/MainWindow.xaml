@@ -117,6 +117,10 @@
                 <views:PrinterView DataContext="{Binding Printer}" />
             </TabItem>
 
+            <TabItem Header="Etiquetas" theme:Chrome.Icon="&#xE8EC;" Style="{StaticResource NavTabItem}">
+                <views:LabelsView DataContext="{Binding Labels}" />
+            </TabItem>
+
             <TabItem Header="Modelos" theme:Chrome.Icon="&#xE8F1;" Style="{StaticResource NavTabItem}">
                 <views:TemplatesView DataContext="{Binding Templates}" />
             </TabItem>
@@ -148,7 +152,7 @@
                            TextTrimming="CharacterEllipsis" />
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock Text="Arraste uma imagem ou um .txt para a janela"
+                    <TextBlock Text="Arraste uma imagem, PDF ou .txt para a janela"
                                FontSize="11.5"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                VerticalAlignment="Center" />

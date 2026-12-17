@@ -15,6 +15,7 @@ public sealed record TemplateFieldTypeChoice(TemplateFieldType Type, string Labe
         new TemplateFieldTypeChoice(TemplateFieldType.Numero, "Número"),
         new TemplateFieldTypeChoice(TemplateFieldType.Monetario, "Valor (decimal, R$)"),
         new TemplateFieldTypeChoice(TemplateFieldType.Data, "Data (dd/mm/aaaa)"),
+        new TemplateFieldTypeChoice(TemplateFieldType.Hora, "Hora (hh:mm)"),
         new TemplateFieldTypeChoice(TemplateFieldType.Cpf, "CPF"),
         new TemplateFieldTypeChoice(TemplateFieldType.Cnpj, "CNPJ"),
         new TemplateFieldTypeChoice(TemplateFieldType.Telefone, "Telefone"),

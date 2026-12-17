@@ -1,0 +1,330 @@
+<UserControl x:Class="MiniPrint.Desktop.Views.LabelHomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="Transparent">
+        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1280" HorizontalAlignment="Left">
+
+            <!-- Cabeçalho e modo de papel -->
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Etiquetas adesivas" Style="{StaticResource PageTitle}" />
+                    <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
+                               Text="Configure o papel, desenhe a etiqueta e imprima pela mesma conexão Bluetooth do modo convencional." />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Papel comum" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding SwitchToConventionalCommand}" />
+                    <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="8"
+                            Padding="14,7" Margin="8,0,0,0">
+                        <TextBlock Text="Papel adesivo" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.08*" MinWidth="420" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1*" MinWidth="380" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===================== FORMATO DE PAPEL ===================== -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="Formato do papel" Style="{StaticResource SectionHeader}" Margin="0" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="Novo" Style="{StaticResource GhostButton}" Padding="8,3"
+                                        Command="{Binding NewFormatCommand}" />
+                                <Button Content="Duplicar" Style="{StaticResource GhostButton}" Padding="8,3"
+                                        Command="{Binding DuplicateFormatCommand}" Margin="4,0,0,0" />
+                                <Button Content="Excluir" Style="{StaticResource DangerGhostButton}" Padding="8,3"
+                                        Command="{Binding DeleteFormatCommand}" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding HeadWidthText}" Style="{StaticResource Muted}" Margin="0,2,0,10" />
+
+                        <TextBlock Text="Formato salvo" Style="{StaticResource Label}" />
+                        <ComboBox ItemsSource="{Binding Formats}"
+                                  SelectedItem="{Binding SelectedFormat, Mode=TwoWay}"
+                                  TextSearch.TextPath="Name">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <TextBlock Text="Nome de identificação" Style="{StaticResource Label}" Margin="0,10,0,4" />
+                        <TextBox Text="{Binding SelectedFormat.Name, UpdateSourceTrigger=LostFocus}" />
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Tipo de papel" Style="{StaticResource Label}" />
+                                <ComboBox ItemsSource="{Binding PaperKinds}"
+                                          SelectedItem="{Binding SelectedFormat.Kind}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Orientação" Style="{StaticResource Label}" />
+                                <ComboBox ItemsSource="{Binding Orientations}"
+                                          SelectedItem="{Binding SelectedFormat.Orientation}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Largura (mm)" Style="{StaticResource Label}" />
+                                <TextBox Text="{Binding SelectedFormat.WidthMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Altura (mm)" Style="{StaticResource Label}" />
+                                <TextBox Text="{Binding SelectedFormat.HeightMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Etiquetas por linha" Style="{StaticResource Label}" />
+                                <TextBox Text="{Binding SelectedFormat.Columns, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Margens internas (mm)" Style="{StaticResource Label}" Margin="0,12,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Superior" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.MarginTopMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Inferior" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.MarginBottomMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Esquerda" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.MarginLeftMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Direita" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.MarginRightMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Espaçamento e posição no rolo (mm)"
+                                   Style="{StaticResource Label}" Margin="0,12,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Espaço horizontal" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.GapHorizontalMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Espaço vertical" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.GapVerticalMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Início do rolo" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.LeadOffsetMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Deslocamento X" Style="{StaticResource Muted}" />
+                                <TextBox Text="{Binding SelectedFormat.OffsetXMm, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                   Text="O início do rolo é aplicado como linhas em branco. A SC03h não tem sensor de gap: alinhe o início do rolo manualmente." />
+
+                        <!-- Prévia em escala do formato -->
+                        <Border Style="{StaticResource PreviewWell}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <Border Width="{Binding PreviewWidth}" Height="{Binding PreviewHeight}"
+                                        Background="White" BorderBrush="{StaticResource BorderStrongBrush}"
+                                        BorderThickness="1" HorizontalAlignment="Center"
+                                        SnapsToDevicePixels="True">
+                                    <Border Background="Transparent"
+                                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                                            Margin="{Binding PreviewMargin}" />
+                                </Border>
+                                <TextBlock Text="{Binding PreviewCaption}" Style="{StaticResource Muted}"
+                                           HorizontalAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{Binding FormatSizeText}" Style="{StaticResource Value}" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding FormatPointsText}" Style="{StaticResource Mono}" />
+                        <TextBlock Text="{Binding FormatRowText}" Style="{StaticResource Muted}" />
+
+                        <!-- Situação do formato -->
+                        <Border Margin="0,10,0,0" Padding="10,8" CornerRadius="8">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasFormatWarnings}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource WarningSoftBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasFormatErrors}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <TextBlock Text="{Binding FormatStatusText}" FontWeight="SemiBold" FontSize="12" />
+                                <TextBlock Text="{Binding FormatValidationText}" Style="{StaticResource Muted}"
+                                           TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
+                                   Text="As alterações são salvas automaticamente em label-formats.json." />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===================== MODELOS DE ETIQUETA ===================== -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="Modelos de etiquetas" Style="{StaticResource SectionHeader}" Margin="0" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="Exemplos" Style="{StaticResource GhostButton}" Padding="8,3"
+                                        AutomationProperties.Name="Adicionar modelos de exemplo"
+                                        Command="{Binding AddSamplesCommand}"
+                                        ToolTip="Adicionar modelos prontos no tamanho do formato ativo" />
+                                <Button Content="Importar" Style="{StaticResource GhostButton}" Padding="8,3"
+                                        Command="{Binding ImportLabelCommand}" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}"
+                                   TextWrapping="Wrap" Margin="0,2,0,8" />
+
+                        <Grid>
+                            <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+                                     MinHeight="230" MaxHeight="330">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="30" Height="30" CornerRadius="7"
+                                                    Background="{StaticResource AccentSoftBrush}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="&#xE8EC;" FontFamily="{StaticResource IconFont}"
+                                                           FontSize="13" Foreground="{StaticResource AccentBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="9,0,6,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding FieldCount, Mode=OneWay}" />
+                                                    <Run Text=" campo(s) · " />
+                                                    <Run Text="{Binding UpdatedAtText, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Style="{StaticResource Badge}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding LabelSizeText}" Style="{StaticResource BadgeText}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Border Background="{StaticResource SurfaceBrush}" Padding="16"
+                                    Visibility="{Binding Templates.Count, Converter={StaticResource ZeroToVisibility}}">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE8EC;" FontFamily="{StaticResource IconFont}" FontSize="26"
+                                               Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Nenhuma etiqueta criada" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" Margin="0,8,0,4" />
+                                    <TextBlock Text="{Binding EmptyMessage}" Style="{StaticResource Muted}"
+                                               TextWrapping="Wrap" TextAlignment="Center" MaxWidth="280" />
+                                    <Button Content="Adicionar modelos de exemplo" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding AddSamplesCommand}" Margin="0,12,0,0"
+                                            AutomationProperties.Name="Adicionar modelos de exemplo" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="{Binding TemplateInfoText}" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+
+                        <!-- Aviso de compatibilidade entre desenho e formato -->
+                        <Border Background="{StaticResource WarningSoftBrush}" CornerRadius="8" Padding="10,8"
+                                Margin="0,8,0,0"
+                                Visibility="{Binding HasCompatibilityWarning, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TemplateCompatibilityText}" Style="{StaticResource Muted}"
+                                           TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" />
+                                <Button Content="Aplicar o formato ao desenho" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ApplyFormatToTemplateCommand}"
+                                        HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Button Content="Preencher e imprimir" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding UseLabelCommand}" Margin="0,12,0,0"
+                                AutomationProperties.Name="Preencher e imprimir a etiqueta selecionada" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="Novo desenho" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding NewLabelCommand}" Margin="0,0,6,6" />
+                            <Button Content="Editar" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding EditLabelCommand}" Margin="0,0,6,6" />
+                            <Button Content="Duplicar" Style="{StaticResource GhostButton}"
+                                    Command="{Binding DuplicateLabelCommand}" Margin="0,0,6,6" />
+                            <Button Content="Exportar" Style="{StaticResource GhostButton}"
+                                    Command="{Binding ExportLabelCommand}" Margin="0,0,6,6" />
+                            <Button Content="Excluir" Style="{StaticResource DangerGhostButton}"
+                                    Command="{Binding DeleteLabelCommand}" Margin="0,0,0,6" />
+                        </WrapPanel>
+
+                        <Border Style="{StaticResource Divider}" />
+
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Text="Os modelos guardam o desenho, os campos dinâmicos e as dimensões da etiqueta. O formato de papel define o espaçamento e a posição no rolo." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -47,5 +47,8 @@ Componentes de plataforma utilizados (não redistribuídos como código-fonte):
 - .NET 8 e Windows Desktop Runtime (MIT, Microsoft)
 - System.Drawing.Common (MIT, .NET Foundation)
 - APIs Windows.Devices.Bluetooth / WinRT (Microsoft)
+- ZXing.Net 0.16.11 (Apache-2.0, https://github.com/micjahn/ZXing.Net) —
+  usado somente para codificar códigos de barras e QR Codes no modo adesivo.
+  O pacote é distribuído pelo NuGet dentro do aplicativo self-contained.
 
 Ícone e identidade visual: criados para este projeto.

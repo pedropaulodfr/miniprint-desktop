@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <RootNamespace>MiniPrint.Imaging</RootNamespace>
     <AssemblyName>MiniPrint.Imaging</AssemblyName>
     <UseWindowsForms>false</UseWindowsForms>
@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
+    <!-- Codificação de código de barras e QR Code (somente escrita: nenhuma
+         leitura de câmera é usada). Ver docs/ETIQUETAS.md. -->
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
   <ItemGroup>

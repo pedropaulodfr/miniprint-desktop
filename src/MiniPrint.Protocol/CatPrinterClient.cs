@@ -160,7 +160,25 @@ public sealed class CatPrinterClient : IAsyncDisposable
             };
         }
 
-        if (!await _jobLock.WaitAsync(0, cancellationToken))
+        // Cancelamento pedido antes de começar: devolve o resultado em vez de
+        // lançar (o contrato é "nunca lança"). Sem isso, o semáforo abaixo
+        // propagava TaskCanceledException para a interface.
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return CancelledResult(_transport.IsSimulated);
+        }
+
+        bool jobLockTaken;
+        try
+        {
+            jobLockTaken = await _jobLock.WaitAsync(0, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult(_transport.IsSimulated);
+        }
+
+        if (!jobLockTaken)
         {
             return new PrintJobResult
             {
@@ -178,7 +196,18 @@ public sealed class CatPrinterClient : IAsyncDisposable
 
         // Espera uma sonda de estado em andamento e bloqueia novas durante o
         // trabalho, para nenhum comando cair no meio do fluxo de dados.
-        if (!await _probeLock.WaitAsync(TimeSpan.FromSeconds(2), cancellationToken))
+        bool probeLockTaken;
+        try
+        {
+            probeLockTaken = await _probeLock.WaitAsync(TimeSpan.FromSeconds(2), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            _jobLock.Release();
+            return CancelledResult(_transport.IsSimulated);
+        }
+
+        if (!probeLockTaken)
         {
             _jobLock.Release();
             return new PrintJobResult
@@ -341,6 +370,14 @@ public sealed class CatPrinterClient : IAsyncDisposable
             await Task.Delay(20, cancellationToken);
         }
     }
+
+    private static PrintJobResult CancelledResult(bool simulated) => new()
+    {
+        Success = false,
+        Status = PrintJobStatus.Cancelado,
+        ErrorMessage = "Trabalho cancelado.",
+        WasSimulated = simulated,
+    };
 
     public async ValueTask DisposeAsync()
     {

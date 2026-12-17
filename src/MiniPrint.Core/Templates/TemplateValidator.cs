@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using MiniPrint.Core.Labels;
 
 namespace MiniPrint.Core.Templates;
 
@@ -163,6 +164,61 @@ public static class TemplateValidator
             {
                 warnings.Add($"A imagem \"{element.Name}\" está sem arquivo.");
             }
+
+            if (element.IsCode)
+            {
+                ValidateCodeElement(element, errors, warnings);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Códigos de barras e QR Codes: conteúdo válido para a simbologia e espaço
+    /// físico compatível com a caixa do elemento. Vale para modelos de
+    /// documento e para etiquetas.
+    /// </summary>
+    private static void ValidateCodeElement(
+        LayoutElement element,
+        List<string> errors,
+        List<string> warnings)
+    {
+        if (string.IsNullOrWhiteSpace(element.BarcodeContent))
+        {
+            warnings.Add($"O código \"{element.Name}\" está sem conteúdo.");
+            return;
+        }
+
+        if (element.BarcodeContent.Contains("{{", StringComparison.Ordinal))
+        {
+            // Campo dinâmico: o conteúdo só existe no preenchimento.
+            return;
+        }
+
+        if (element.IsQrCode)
+        {
+            if (Math.Min(element.Width, element.Height) < 42)
+            {
+                warnings.Add(
+                    $"O QR Code \"{element.Name}\" tem menos de 42 pontos de lado " +
+                    "e pode não ser lido.");
+            }
+
+            return;
+        }
+
+        if (!BarcodeMath.IsValidContent(element.BarcodeSymbology, element.BarcodeContent, out var error))
+        {
+            errors.Add($"O código \"{element.Name}\": {error}");
+            return;
+        }
+
+        var modules = BarcodeMath.EstimateModules(element.BarcodeSymbology, element.BarcodeContent);
+        var usable = element.Width - (element.BarcodeMargin * 2);
+        if (usable < modules)
+        {
+            warnings.Add(
+                $"O código \"{element.Name}\" não cabe em {element.Width} pontos " +
+                $"({modules} módulos) e pode sair ilegível.");
         }
     }
 

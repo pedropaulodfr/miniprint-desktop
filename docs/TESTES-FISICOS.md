@@ -6,6 +6,11 @@ sem papel na mão**. Os testes abaixo devem ser executados na SC03h-5718
 
 Tempo total estimado: 15 a 25 minutos.
 
+> **Papel adesivo:** o roteiro específico de etiquetas (alinhamento do rolo,
+> espaçamento, energia e legibilidade) está em
+> [`ETIQUETAS.md`](ETIQUETAS.md#12-o-que-falta-validar-no-papel). Nenhuma
+> impressão física é executada automaticamente pelos testes do projeto.
+
 ---
 
 ## Antes de começar

@@ -9,6 +9,20 @@ using MiniPrint.Protocol;
 
 namespace MiniPrint.Imaging;
 
+/// <summary>Ajustes opcionais de rasterização do documento visual.</summary>
+public sealed class VisualRenderOptions
+{
+    public int Threshold { get; init; } = VisualTemplateRenderer.Threshold;
+
+    public double Brightness { get; init; } = 1.0;
+
+    public double Contrast { get; init; } = 1.0;
+
+    public bool Invert { get; init; }
+
+    public static VisualRenderOptions Default { get; } = new();
+}
+
 /// <summary>
 /// Renderiza um documento com posicionamento absoluto (editor visual).
 ///
@@ -25,11 +39,13 @@ public static class VisualTemplateRenderer
     /// <summary>Renderiza o layout com os valores dos campos já preenchidos.</summary>
     public static MonochromeBitmap Render(
         DocumentTemplate template,
-        IReadOnlyDictionary<string, string> values)
+        IReadOnlyDictionary<string, string> values,
+        VisualRenderOptions? options = null)
     {
         var layout = template.Layout
             ?? throw new InvalidOperationException("O modelo não tem layout visual.");
 
+        options ??= VisualRenderOptions.Default;
         var width = Math.Clamp(layout.Width, 64, 576);
         var height = Math.Clamp(layout.EffectiveHeight, 1, MaxHeight);
 
@@ -66,12 +82,27 @@ public static class VisualTemplateRenderer
                     case LayoutElementKind.Retangulo:
                         DrawRectangleElement(graphics, element);
                         break;
+
+                    case LayoutElementKind.CodigoBarras:
+                    case LayoutElementKind.QrCode:
+                        DrawCodeElement(graphics, element, template, values);
+                        break;
                 }
             }
         }
 
         var gray = Grayscale.FromBitmap(bitmap);
-        var binary = Dithering.Threshold(gray, width, height, Threshold);
+        Grayscale.ApplyBrightnessContrast(gray, options.Brightness, options.Contrast);
+
+        var binary = Dithering.Threshold(gray, width, height, Math.Clamp(options.Threshold, 1, 254));
+        if (options.Invert)
+        {
+            for (var i = 0; i < binary.Length; i++)
+            {
+                binary[i] = binary[i] == 0 ? (byte)1 : (byte)0;
+            }
+        }
+
         return CatPrinterRaster.PackPixels(width, height, binary);
     }
 
@@ -332,6 +363,21 @@ public static class VisualTemplateRenderer
         graphics.FillRectangle(Brushes.Black, element.X, element.Bottom - thickness, element.Width, thickness);
         graphics.FillRectangle(Brushes.Black, element.X, element.Y, thickness, element.Height);
         graphics.FillRectangle(Brushes.Black, element.Right - thickness, element.Y, thickness, element.Height);
+    }
+
+    /// <summary>
+    /// Desenha código de barras ou QR Code. O conteúdo aceita campos
+    /// <c>{{chave}}</c>, resolvidos com os mesmos valores do restante do
+    /// documento; o desenho é sempre vetorial e monocromático.
+    /// </summary>
+    private static void DrawCodeElement(
+        Graphics graphics,
+        LayoutElement element,
+        DocumentTemplate template,
+        IReadOnlyDictionary<string, string> values)
+    {
+        var content = TemplateComposer.Resolve(element.BarcodeContent, values, template.Fields, out _);
+        BarcodeRenderer.Draw(graphics, element, content, element.ShowBarcodeText);
     }
 
     private static Font CreateFont(LayoutElement element, double? sizeOverride = null)

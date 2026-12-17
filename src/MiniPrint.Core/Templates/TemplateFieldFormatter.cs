@@ -36,6 +36,9 @@ public static class TemplateFieldFormatter
             TemplateFieldType.Data => TryParseDate(raw, out var date)
                 ? date.ToString("dd/MM/yyyy", PtBr)
                 : raw,
+            TemplateFieldType.Hora => TryParseTime(raw, out var time)
+                ? FormatTime(time)
+                : raw,
             TemplateFieldType.Numero => TryParseNumber(raw, out var number)
                 ? number.ToString("0.##", PtBr)
                 : raw,
@@ -64,8 +67,7 @@ public static class TemplateFieldFormatter
         };
     }
 
-    public static string FormatCpf(string value)
-    {
+    public static string FormatCpf(string value)    {
         var digits = DigitsOnly(value);
         if (digits.Length != 11)
         {
@@ -170,6 +172,36 @@ public static class TemplateFieldFormatter
                || DateTime.TryParse(raw, PtBr, DateTimeStyles.None, out value);
     }
 
+    /// <summary>Interpreta a hora digitada (hh:mm ou hh:mm:ss).</summary>
+    public static bool TryParseTime(string? text, out TimeSpan value)
+    {
+        value = default;
+        var raw = (text ?? string.Empty).Trim();
+        if (raw.Length == 0)
+        {
+            return false;
+        }
+
+        string[] formats =
+        {
+            "h:mm", "hh:mm", "h:mm:ss", "hh:mm:ss",
+            "H:mm", "HH:mm", "H:mm:ss", "HH:mm:ss",
+        };
+
+        if (DateTime.TryParseExact(raw, formats, PtBr, DateTimeStyles.None, out var parsed) ||
+            DateTime.TryParseExact(raw, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
+        {
+            value = parsed.TimeOfDay;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Formata a hora como hh:mm.</summary>
+    public static string FormatTime(TimeSpan time) =>
+        $"{(int)time.TotalHours % 24:00}:{time.Minutes:00}";
+
     public static bool TryParseNumber(string? text, out decimal value)
     {
         value = 0;
@@ -228,6 +260,9 @@ public static class TemplateFieldFormatter
 
             case TemplateFieldType.Data:
                 return TryParseDate(raw, out _) ? null : "Data inválida. Use dd/mm/aaaa.";
+
+            case TemplateFieldType.Hora:
+                return TryParseTime(raw, out _) ? null : "Hora inválida. Use hh:mm.";
 
             case TemplateFieldType.Numero:
                 return TryParseNumber(raw, out _) ? null : "Número inválido.";

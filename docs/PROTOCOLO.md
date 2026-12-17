@@ -171,6 +171,26 @@ Por isso o comando `0xA1` recebe a soma:
 O valor é ajustável; se o papel ainda for cortado no texto, aumentar para
 200–250 pontos resolve. O comando aceita 16 bits (até 65.535 pontos ≈ 8,2 m).
 
+### 5.2 Etiquetas adesivas e avanço manual
+
+O modo adesivo **não introduziu nenhum comando novo**. Ele reutiliza:
+
+| Necessidade | Recurso usado | Situação |
+|---|---|---|
+| separação entre etiquetas | linhas em branco no raster (`0xA2`) | implementado |
+| início do rolo | linhas em branco no começo da tira | implementado (posição manual) |
+| avançar até a próxima etiqueta | `0xA1` com altura + espaçamento | implementado (`0xA1` confirmado) |
+| avanço livre em milímetros | `0xA1` | implementado |
+| detectar o gap automaticamente | — | **não existe no protocolo conhecido** |
+| calibrar posição da etiqueta | — | **não existe no protocolo conhecido** |
+| retrair papel | `0xA0` | **não testado no aparelho; não é usado** |
+
+A tira de etiquetas é montada por software: as etiquetas são posicionadas lado a
+lado e em linhas, com os espaçamentos configurados, sobre um único raster de
+384 pontos de largura. Um único trabalho é enviado pelo mesmo caminho dos demais
+(um frame `0xA2` por linha), com energia e velocidade próprias do modo adesivo
+(`0xAF` / `0xBD`).
+
 ---
 
 ## 6. Imagem (raster)
@@ -263,6 +283,9 @@ a versão pela maior sequência imprimível do payload.
 | Efeito real de `0xAF` e `0xBD` | os comandos são aceitos, mas o efeito não é mensurável sem inspeção visual do papel |
 | Compressão de imagem | não implementada em nenhuma referência para a SC03h; **não** foi usada |
 | Comandos `0xA0`, `0xA3` com outros payloads | não exercitados |
+| Sensor de gap / marca preta | **não identificado** no protocolo nem no comportamento observado; não é presumido |
+| Calibração automática de etiqueta | **não identificada**; o alinhamento do rolo é manual |
+| Posição do papel | o `0xA3` informa presença de papel, não a posição no rolo |
 
 ---
 
@@ -272,6 +295,7 @@ a versão pela maior sequência imprimível do payload.
 |---|---|---|
 | [NaitLee/Cat-Printer](https://github.com/NaitLee/Cat-Printer) — `printer_lib/commander.py`, `printer_lib/models.py` | CC0-1.0 nos módulos citados | formato do frame, CRC, tabela de comandos, ordem da sequência, lista de modelos |
 | [bitbank2/Thermal_Printer](https://github.com/bitbank2/Thermal_Printer) | Apache-2.0 | confirmação independente dos UUIDs, dos frames fixos, do espelhamento de bits e do CRC |
+| [ZXing.Net](https://github.com/micjahn/ZXing.Net) | Apache-2.0 | codificação de Code 128/39, EAN-13/8 e QR Code (não é protocolo da impressora) |
 
 A implementação em C# deste projeto é original: foram reutilizados **fatos de
 protocolo** (bytes, UUIDs, ordem de comandos), não código-fonte. Onde as duas

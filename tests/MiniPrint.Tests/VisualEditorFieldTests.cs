@@ -16,6 +16,8 @@ public class VisualEditorFieldTests
     {
         public AppServices Services => null!;
 
+        public bool IsLabelHost => false;
+
         public IReadOnlyList<DocumentTemplate> Templates => Array.Empty<DocumentTemplate>();
 
         public void ShowTemplateList()

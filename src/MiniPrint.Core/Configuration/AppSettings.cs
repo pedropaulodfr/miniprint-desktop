@@ -147,7 +147,11 @@ public sealed class TextSettings
 /// <summary>Configuração persistida do aplicativo.</summary>
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 1;
+    /// <summary>
+    /// Versão do esquema. A versão 2 acrescentou o modo de papel adesivo; os
+    /// arquivos antigos continuam válidos porque os campos novos têm padrão.
+    /// </summary>
+    public int SchemaVersion { get; set; } = 2;
 
     public PrinterSettings Printer { get; set; } = new();
 
@@ -157,6 +161,14 @@ public sealed class AppSettings
 
     /// <summary>Preferências do editor visual de modelos (painéis, guias, encaixe).</summary>
     public EditorSettings Editor { get; set; } = new();
+
+    /// <summary>Modo de papel escolhido na última sessão.</summary>
+    public MiniPrint.Core.Labels.PaperMode PaperMode { get; set; } =
+        MiniPrint.Core.Labels.PaperMode.Convencional;
+
+    /// <summary>Configuração do modo adesivo (energia, velocidade, raster).</summary>
+    public MiniPrint.Core.Labels.LabelPrintSettings Labels { get; set; } =
+        new MiniPrint.Core.Labels.LabelPrintSettings();
 
     public bool DarkTheme { get; set; }
 

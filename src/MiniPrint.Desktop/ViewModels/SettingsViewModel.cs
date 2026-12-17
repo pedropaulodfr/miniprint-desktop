@@ -24,6 +24,37 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public TextSettings Text => _services.Settings.Text;
 
+    /// <summary>Configuração do modo adesivo (energia, velocidade, raster).</summary>
+    public MiniPrint.Core.Labels.LabelPrintSettings Labels => _services.Settings.Labels;
+
+    public IReadOnlyList<MiniPrint.Core.Labels.PaperMode> PaperModes { get; } =
+        new[]
+        {
+            MiniPrint.Core.Labels.PaperMode.Convencional,
+            MiniPrint.Core.Labels.PaperMode.Adesivo,
+        };
+
+    /// <summary>Modo de papel padrão do aplicativo.</summary>
+    public MiniPrint.Core.Labels.PaperMode PaperMode
+    {
+        get => _services.Settings.PaperMode;
+        set
+        {
+            if (_services.Settings.PaperMode == value)
+            {
+                return;
+            }
+
+            _services.Settings.PaperMode = value;
+            OnPropertyChanged();
+            _services.SaveSettings();
+            PaperModeChanged?.Invoke(value);
+        }
+    }
+
+    /// <summary>Avisa a janela principal para trocar de aba.</summary>
+    public Action<MiniPrint.Core.Labels.PaperMode>? PaperModeChanged { get; set; }
+
     public RelayCommand SaveCommand { get; }
 
     public RelayCommand RestoreDefaultsCommand { get; }
@@ -49,6 +80,7 @@ public sealed class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(Printer));
         OnPropertyChanged(nameof(Image));
         OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(Labels));
     }
 
     private void RestoreDefaults()
@@ -78,6 +110,17 @@ public sealed class SettingsViewModel : ViewModelBase
         Printer.SendStartLattice = defaults.SendStartLattice;
         Printer.SendEndLattice = defaults.SendEndLattice;
         Printer.WriteWithResponse = defaults.WriteWithResponse;
+
+        // Etiquetas: volta ao padrão sem apagar formatos ou modelos salvos.
+        var labels = _services.Settings.Labels;
+        labels.Energy = 0x6000;
+        labels.Speed = 32;
+        labels.FinalFeedPoints = 0;
+        labels.Threshold = 180;
+        labels.Brightness = 1.0;
+        labels.Contrast = 1.0;
+        labels.Invert = false;
+        PaperMode = MiniPrint.Core.Labels.PaperMode.Convencional;
 
         Save();
         StatusMessage = "Valores padrão restaurados.";

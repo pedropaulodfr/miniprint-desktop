@@ -14,6 +14,7 @@ public enum TemplateFieldType
     Numero,
     Monetario,
     Data,
+    Hora,
     Cpf,
     Cnpj,
     Telefone,
@@ -148,6 +149,7 @@ public sealed class TemplateField : TemplateObservable
         TemplateFieldType.Numero => "Número",
         TemplateFieldType.Monetario => "Valor monetário",
         TemplateFieldType.Data => "Data",
+        TemplateFieldType.Hora => "Hora",
         TemplateFieldType.Cpf => "CPF",
         TemplateFieldType.Cnpj => "CNPJ",
         TemplateFieldType.Telefone => "Telefone",
@@ -388,11 +390,28 @@ public sealed class DocumentTemplate
     /// </summary>
     public DocumentLayout? Layout { get; set; }
 
+    /// <summary>
+    /// Formato de papel adesivo usado para desenhar esta etiqueta. Nulo nos
+    /// documentos convencionais. As dimensões ficam gravadas no próprio layout,
+    /// então o modelo continua válido se o formato for excluído.
+    /// </summary>
+    public Guid? LabelFormatId { get; set; }
+
     [JsonIgnore]
     public bool IsVisual => Layout is not null;
 
     [JsonIgnore]
+    public bool IsLabel => LabelFormatId is not null;
+
+    [JsonIgnore]
     public string EditorModeText => IsVisual ? "Editor visual" : "Fluxo de blocos";
+
+    /// <summary>Tamanho físico do desenho, para a lista de etiquetas.</summary>
+    [JsonIgnore]
+    public string LabelSizeText => Layout is null
+        ? string.Empty
+        : $"{MiniPrint.Core.Labels.LabelUnits.DotsToMm(Layout.Width):0.#} × " +
+          $"{MiniPrint.Core.Labels.LabelUnits.DotsToMm(Layout.Height):0.#} mm";
 
     [JsonIgnore]
     public string CreatedAtText => CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm");
@@ -431,6 +450,7 @@ public sealed class DocumentTemplate
             Blocks = Blocks.Select(b => b.Clone()).ToList(),
             Fields = Fields.Select(f => f.Clone()).ToList(),
             Layout = Layout?.Clone(),
+            LabelFormatId = LabelFormatId,
         };
     }
 
@@ -457,6 +477,11 @@ public sealed class DocumentTemplate
                 }
 
                 if (element.Kind == LayoutElementKind.Texto && ContainsToken(element.Text, key))
+                {
+                    return true;
+                }
+
+                if (element.IsCode && ContainsToken(element.BarcodeContent, key))
                 {
                     return true;
                 }

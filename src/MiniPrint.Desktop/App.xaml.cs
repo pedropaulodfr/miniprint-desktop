@@ -86,7 +86,7 @@ public partial class App : Application
                 await Task.Delay(2500);
 
                 // Percorre todas as abas para forçar a criação das telas.
-                for (var tab = 0; tab < 6; tab++)
+                for (var tab = 0; tab < 7; tab++)
                 {
                     viewModel.SelectedTab = tab;
                     window.UpdateLayout();
@@ -102,7 +102,7 @@ public partial class App : Application
                 var visualElements = 0;
                 var fillInputs = 0;
 
-                viewModel.SelectedTab = 2;
+                viewModel.SelectedTab = 3;
                 viewModel.Templates.EditTemplate(probe, isNew: true);
                 window.UpdateLayout();
                 await Task.Delay(900);
@@ -138,11 +138,65 @@ public partial class App : Application
                 window.UpdateLayout();
                 await Task.Delay(300);
 
+                // Modo adesivo: abre o editor de etiqueta e a tela de impressão
+                // sem gravar nada em disco (o modelo de teste fica em memória).
+                var labelEditorOk = false;
+                var labelPrintOk = false;
+                var labelElements = 0;
+                var labelFormats = viewModel.Labels.Formats.Count;
+
+                viewModel.SelectedTab = 2;
+                window.UpdateLayout();
+                await Task.Delay(300);
+
+                if (viewModel.Labels.Formats.FirstOrDefault() is { } labelFormat)
+                {
+                    var labelTemplate = viewModel.Labels.CreateTemplateFromFormat(
+                        labelFormat,
+                        "Etiqueta de autoverificação");
+
+                    viewModel.Labels.EditTemplate(labelTemplate, isNew: true);
+                    window.UpdateLayout();
+                    await Task.Delay(1400);
+
+                    if (viewModel.Labels.Current is VisualEditorViewModel labelEditor)
+                    {
+                        labelEditorOk = labelEditor.IsLabelMode && labelEditor.PreviewImage is not null;
+                        labelElements = labelEditor.Elements.Count;
+                    }
+
+                    viewModel.Labels.UseTemplate(labelTemplate);
+                    window.UpdateLayout();
+                    await Task.Delay(1500);
+
+                    if (viewModel.Labels.Current is LabelPrintViewModel labelPrint)
+                    {
+                        labelPrintOk = labelPrint.PreviewImage is not null;
+                    }
+
+                    viewModel.Labels.ShowTemplateList();
+                    window.UpdateLayout();
+                    await Task.Delay(300);
+                }
+
                 viewModel.SelectedTab = 0;
                 window.UpdateLayout();
                 await Task.Delay(300);
 
-                var report = BuildSelfTestReport(viewModel, editorPreviewOk, visualPreviewOk, visualElements, fillInputs);
+                // Campo "Tamanho": digitar 16 precisa sobreviver ao limite de 48.
+                var fontSizeFieldOk = ProbeFontSizeField(window, viewModel);
+
+                var report = BuildSelfTestReport(
+                    viewModel,
+                    editorPreviewOk,
+                    visualPreviewOk,
+                    visualElements,
+                    fillInputs,
+                    labelEditorOk,
+                    labelPrintOk,
+                    labelElements,
+                    labelFormats,
+                    fontSizeFieldOk);
                 var reportPath = Path.Combine(
                     Core.Configuration.AppPaths.DataDirectory,
                     "selftest.txt");
@@ -159,21 +213,78 @@ public partial class App : Application
         }, DispatcherPriority.ApplicationIdle);
     }
 
+    /// <summary>
+    /// Verifica o campo "Tamanho" digitando 16 em duas etapas, como um usuário
+    /// faria. Antes da correção o valor parcial "1" era limitado a 6 e o texto
+    /// reescrito, de modo que "16" terminava em 48.
+    /// </summary>
+    private static bool ProbeFontSizeField(Window window, MainViewModel viewModel)
+    {
+        if (FindVisualChild<Views.PrintView>(window) is not { } printView ||
+            printView.FontSizeBox is not { } box)
+        {
+            return false;
+        }
+
+        var original = viewModel.Print.FontSize;
+        try
+        {
+            box.Text = "1";
+            var parcialPreservado = box.Text == "1";
+
+            box.Text += "6";
+            return parcialPreservado &&
+                   box.Text == "16" &&
+                   Math.Abs(viewModel.Print.FontSize - 16) < 0.001;
+        }
+        finally
+        {
+            viewModel.Print.FontSize = original;
+        }
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+            {
+                return match;
+            }
+
+            if (FindVisualChild<T>(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
     private string BuildSelfTestReport(
         MainViewModel viewModel,
         bool editorPreviewOk,
         bool visualPreviewOk,
         int visualElements,
-        int fillInputs)
+        int fillInputs,
+        bool labelEditorOk,
+        bool labelPrintOk,
+        int labelElements,
+        int labelFormats,
+        bool fontSizeFieldOk)
     {
         var builder = new StringBuilder();
         var bindingErrors = ExtractBindingErrors();
         var templatesOk = editorPreviewOk && visualPreviewOk && visualElements > 0 && fillInputs > 0;
+        var labelsOk = labelEditorOk && labelPrintOk && labelElements > 0 && labelFormats > 0;
 
-        builder.AppendLine(bindingErrors.Count == 0 && templatesOk ? "OK" : "FALHA");
+        builder.AppendLine(bindingErrors.Count == 0 && templatesOk && labelsOk && fontSizeFieldOk ? "OK" : "FALHA");
         builder.AppendLine($"Data: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}");
-        builder.AppendLine($"Abas verificadas: 6");
+        builder.AppendLine($"Abas verificadas: 7");
         builder.AppendLine($"Erros de binding: {bindingErrors.Count}");
+        builder.AppendLine($"Campo Tamanho: {(fontSizeFieldOk ? "digitação preservada (16)" : "SOBRESCRITO PELO LIMITE")}");
         builder.AppendLine($"Pré-visualização: {(viewModel.Print.PreviewImage is null ? "vazia" : "gerada")}");
         builder.AppendLine($"Linhas na pré-visualização: {viewModel.Print.PreviewLines}");
         builder.AppendLine($"Dispositivos listados: {viewModel.Printer.Devices.Count}");
@@ -183,6 +294,10 @@ public partial class App : Application
         builder.AppendLine($"Editor visual: {(visualPreviewOk ? "prévia gerada" : "SEM PRÉVIA")} " +
                            $"({visualElements} elemento(s))");
         builder.AppendLine($"Formulário do modelo: {fillInputs} campo(s)");
+        builder.AppendLine($"Formatos de etiqueta: {labelFormats}");
+        builder.AppendLine($"Editor de etiqueta: {(labelEditorOk ? "prévia gerada" : "SEM PRÉVIA")} " +
+                           $"({labelElements} elemento(s))");
+        builder.AppendLine($"Impressão de etiqueta: {(labelPrintOk ? "prévia gerada" : "SEM PRÉVIA")}");
         builder.AppendLine($"Histórico: {viewModel.History.Entries.Count} registro(s)");
         builder.AppendLine($"Log: {viewModel.Diagnostics.Entries.Count} linha(s)");
         builder.AppendLine();

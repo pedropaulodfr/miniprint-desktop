@@ -17,6 +17,12 @@ public interface ITemplateHost
 {
     AppServices Services { get; }
 
+    /// <summary>
+    /// Verdadeiro quando o host trabalha com etiquetas adesivas. O editor
+    /// visual muda o comportamento de limites e de impressão nesse modo.
+    /// </summary>
+    bool IsLabelHost { get; }
+
     IReadOnlyList<DocumentTemplate> Templates { get; }
 
     void ShowTemplateList();
@@ -43,6 +49,21 @@ public interface ITemplateHost
     void RefreshTemplateList();
 }
 
+public interface ILabelHost
+{
+    /// <summary>Formato de papel adesivo ativo (dimensões, espaçamentos, rolo).</summary>
+    MiniPrint.Core.Labels.LabelPaperFormat? ActiveFormat { get; }
+
+    /// <summary>
+    /// Renderiza uma etiqueta no tamanho físico do formato ativo. É o mesmo
+    /// caminho usado pela pré-visualização e pela impressão.
+    /// </summary>
+    MiniPrint.Core.Models.MonochromeBitmap RenderLabel(
+        DocumentTemplate template,
+        IReadOnlyDictionary<string, string> values,
+        MiniPrint.Core.Labels.LabelRenderOptions? options = null);
+}
+
 /// <summary>Aba Modelos: mantém os modelos e controla qual tela está visível.</summary>
 public sealed class TemplatesViewModel : ViewModelBase, ITemplateHost
 {
@@ -63,6 +84,9 @@ public sealed class TemplatesViewModel : ViewModelBase, ITemplateHost
     }
 
     public AppServices Services { get; }
+
+    /// <summary>A aba Modelos trabalha com papel comum, não com etiquetas.</summary>
+    public bool IsLabelHost => false;
 
     public TemplateListViewModel List { get; }
 

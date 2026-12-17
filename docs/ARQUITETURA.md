@@ -31,13 +31,13 @@ Dependências apontam sempre para `Core`. Nenhum módulo de domínio conhece WPF
 
 | Projeto | TFM | Responsabilidade |
 |---|---|---|
-| `MiniPrint.Core` | `net8.0` | entidades, interfaces (`IPrinterTransport`, `IPrinterDiscovery`), configurações, histórico, log, modelos de documento |
+| `MiniPrint.Core` | `net8.0` | entidades, interfaces (`IPrinterTransport`, `IPrinterDiscovery`), configurações, histórico, log, modelos de documento, formatos de etiqueta |
 | `MiniPrint.Protocol` | `net8.0` | CRC-8, frames, raster, sequência de comandos, cliente com controle de fluxo, simulador |
-| `MiniPrint.Imaging` | `net8.0-windows` | texto → raster, imagem → raster, modelos → raster, brilho/contraste, recorte, rotação, dithering |
+| `MiniPrint.Imaging` | `net8.0-windows` | texto → raster, imagem → raster, modelos → raster, etiquetas, códigos de barras/QR, brilho/contraste, recorte, rotação, dithering |
 | `MiniPrint.Bluetooth` | `net8.0-windows10.0.19041.0` | descoberta BLE, transporte GATT, inspeção de serviços |
 | `MiniPrint.Desktop` | `net8.0-windows10.0.19041.0` + WPF | interface, MVVM, orquestração |
 | `MiniPrint.Diagnostics` | `net8.0-windows10.0.19041.0` | CLI de validação |
-| `MiniPrint.Tests` | `net8.0-windows10.0.19041.0` | 102 testes automatizados |
+| `MiniPrint.Tests` | `net8.0-windows10.0.19041.0` | 318 testes automatizados |
 
 ### Por que `net8.0-windows10.0.19041.0`
 
@@ -172,6 +172,48 @@ zoom nunca altera o layout salvo. O undo guarda snapshots do `DocumentLayout`
 Persistência: `%LOCALAPPDATA%\MiniPrintDesktop\templates.json`, com gravação
 atômica, no mesmo padrão do histórico e das configurações.
 
+### 7.3 Etiquetas adesivas
+
+O modo adesivo reutiliza o editor visual e o pipeline de impressão; o que muda é
+a origem do tamanho (formato físico fixo) e a montagem da tira.
+
+```
+LabelPaperFormat ──► LabelGeometry ──────────────┐
+   (mm → pontos)                                 │
+                                                 ▼
+DocumentTemplate (layout fixo) ──► LabelRenderer ──► MonochromeBitmap (etiqueta)
+                                                 │
+LabelBatchPlanner ──► valores por etiqueta ──────┤
+                                                 ▼
+                                   LabelSheetComposer ──► MonochromeBitmap (tira)
+                                                 │  (384 pontos de largura)
+                                                 ▼
+                         PrintDocument (Kind = Etiqueta) ──► PrinterService
+                                                 │
+                                                 ▼
+                                  CatPrinterClient ──► BLE (mesmo caminho)
+```
+
+| Camada | Componentes |
+|---|---|
+| Core | `LabelUnits` (mm ↔ pontos), `LabelPaperFormat` (dimensões, margens, espaçamentos, colunas, início do rolo), `LabelFormatStore`/`JsonLabelFormatStore`, `LabelGeometry`, `LabelSheetComposer`, `LabelBatchPlanner` (cópias, numeração, validação), `LabelValidator` (limites, legibilidade, códigos), `LabelSamples` |
+| Imaging | `LabelRenderer` (renderiza no tamanho exato, reutiliza `VisualTemplateRenderer`), `BarcodeRenderer` (ZXing.Net: Code 128/39, EAN-13/8, QR), opções de limiar/brilho/contraste/inversão |
+| Desktop | `LabelsViewModel` (host `ITemplateHost` + `ILabelHost`), `LabelHomeViewModel` (formatos + modelos), `LabelPrintViewModel` (lote, prévia, impressão, avanço), e o `VisualEditorViewModel` em modo etiqueta |
+
+O editor é **o mesmo** da aba Modelos: recebe a marcação `IsLabelHost`, fixa a
+área no tamanho do formato, marca elementos fora da área (`IsOutOfBounds`) e usa
+o renderizador de etiqueta na prévia e na impressão. Os códigos de barras e QR
+Codes também funcionam em modelos convencionais; nesse caso a validação é feita
+por `TemplateValidator`.
+
+Persistência: `label-formats.json` e `labels.json`, separados de
+`templates.json`; `PaperMode` e as preferências de qualidade ficam em
+`settings.json` (esquema 2, retrocompatível com o 1).
+
+A separação entre etiquetas é feita por linhas em branco e pelo espaçamento
+configurado. **Não há sensor de gap** no protocolo conhecido: a posição inicial
+do rolo é manual e o avanço usa `0xA1`. Nenhum comando novo foi introduzido.
+
 ## 8. Decisões e trade-offs
 
 | Decisão | Motivo |
@@ -189,10 +231,14 @@ atômica, no mesmo padrão do histórico e das configurações.
 ## 9. Testes
 
 `MiniPrint.Tests` cobre protocolo, raster, sequência, simulador, cliente,
-imagens, configurações, histórico e o serviço usado pela interface. Os valores
-esperados vêm de três fontes: as tabelas de referência, os frames fixos do
-bitbank2 e **respostas reais capturadas da SC03h** — incluindo o CRC `0x9D` da
-resposta ao comando `0xA3`.
+imagens, configurações, histórico, o serviço usado pela interface, os modelos de
+documento e as etiquetas adesivas (conversões, composição da tira, lote,
+persistência, codificação e decodificação de códigos). Os valores esperados vêm
+de três fontes: as tabelas de referência, os frames fixos do bitbank2 e
+**respostas reais capturadas da SC03h** — incluindo o CRC `0x9D` da resposta ao
+comando `0xA3`.
 
 A interface tem verificação própria: `MiniPrint.exe --selftest` abre a janela,
-percorre as cinco abas e grava os erros de binding do XAML.
+percorre as sete abas, abre o editor de etiqueta e a tela de impressão de
+etiquetas e grava os erros de binding do XAML. Há ainda um teste de interface com
+UI Automation e capturas em `_e2e/05-etiquetas.ps1`.

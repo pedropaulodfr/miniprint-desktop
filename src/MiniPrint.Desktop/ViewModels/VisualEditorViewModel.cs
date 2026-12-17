@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MiniPrint.Core.Configuration;
+using MiniPrint.Core.Labels;
 using MiniPrint.Core.Models;
 using MiniPrint.Core.Templates;
 using MiniPrint.Desktop.Services;
@@ -168,6 +169,9 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
 
         // Estado moderno: painéis, paleta, encaixe e salvamento automático.
         InitializeModernEditor();
+
+        // Ferramentas específicas de etiqueta (códigos, limites, validação).
+        InitializeLabelMode();
 
         // Depois de os comandos existirem, seleciona o primeiro elemento.
         SelectedElement = Elements.FirstOrDefault();
@@ -338,6 +342,7 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
             if (SetProperty(ref _paperWidth, Math.Clamp(value, 64, 576)))
             {
                 Layout.Width = _paperWidth;
+                OnPropertyChanged(nameof(LabelFormatText));
                 ClampElements();
                 MarkDirty();
                 SchedulePreview();
@@ -367,6 +372,7 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
             if (SetProperty(ref _documentHeight, Math.Clamp(value, 16, 4000)))
             {
                 Layout.Height = _documentHeight;
+                OnPropertyChanged(nameof(LabelFormatText));
                 MarkDirty();
                 SchedulePreview();
             }
@@ -538,6 +544,9 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedIsImage));
         OnPropertyChanged(nameof(SelectedIsLine));
         OnPropertyChanged(nameof(SelectedIsRect));
+        OnPropertyChanged(nameof(SelectedIsBarcode));
+        OnPropertyChanged(nameof(SelectedIsQr));
+        OnPropertyChanged(nameof(SelectedIsCode));
     }
 
     public bool HasSelection => _selectedElement is not null;
@@ -553,6 +562,12 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
     public bool SelectedIsLine => _selectedElement?.IsLine == true;
 
     public bool SelectedIsRect => _selectedElement?.IsRectangle == true;
+
+    public bool SelectedIsBarcode => _selectedElement?.IsBarcode == true;
+
+    public bool SelectedIsQr => _selectedElement?.IsQrCode == true;
+
+    public bool SelectedIsCode => _selectedElement?.IsCode == true;
 
     public int SelectionCount => Selection.Count;
 
@@ -1664,6 +1679,12 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
 
     private void OnSelectedElementChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // O limite é recalculado pelo editor, não é uma edição do usuário.
+        if (e.PropertyName == nameof(LayoutElement.IsOutOfBounds))
+        {
+            return;
+        }
+
         // Primeira edição depois de selecionar: guarda o estado anterior.
         EnsurePropertyUndo();
 
@@ -1858,6 +1879,7 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
         Layout.MarginBottom = _marginBottom;
 
         OnPropertyChanged(propertyName);
+        OnPropertyChanged(nameof(LabelFormatText));
         OnPropertyChanged(nameof(ContentLeft));
         OnPropertyChanged(nameof(ContentWidth));
         MarkDirty();
@@ -2150,15 +2172,14 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
             var template = BuildWorkingCopy();
             var values = BuildDemoValues();
 
-            var bitmap = await Task.Run(() => VisualTemplateRenderer.Render(template, values));
+            var bitmap = await Task.Run(() => RenderForOutput(template, values));
             if (generation != _renderGeneration)
             {
                 return;
             }
 
             PreviewImage = PreviewRenderer.ToBitmapSource(bitmap);
-            PreviewInfo = $"{bitmap.Width} × {bitmap.Height} pontos " +
-                          $"({bitmap.Height * 0.125:0.0} mm de papel aprox.)";
+            PreviewInfo = DescribePreviewSize(bitmap.Width, bitmap.Height);
         }
         catch (Exception ex)
         {
@@ -2189,6 +2210,7 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
                 ? string.Join(Environment.NewLine, result.Warnings.Take(4).Select(w => "• " + w))
                 : "Documento válido.";
 
+        UpdateLabelValidation();
         OnPropertyChanged(nameof(ValidationSummary));
     }
 
@@ -2214,6 +2236,13 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
                 "MiniPrint Desktop",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+            return;
+        }
+
+        // Em etiquetas, elementos fora da área física não podem ser ignorados
+        // em silêncio: a impressão é bloqueada até corrigir.
+        if (!ConfirmLabelSave())
+        {
             return;
         }
 
@@ -2258,27 +2287,50 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
             return;
         }
 
+        if (IsLabelMode)
+        {
+            RefreshLabelBounds();
+            var check = LabelValidator.Check(BuildWorkingCopy(), BuildLabelGeometry());
+            if (!check.IsValid)
+            {
+                MiniPrint.Desktop.Windows.MessageDialog.Show(
+                    "Corrija a etiqueta antes de imprimir:" + Environment.NewLine + Environment.NewLine +
+                    string.Join(Environment.NewLine, check.Errors.Select(e => "• " + e)),
+                    "MiniPrint Desktop",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+        }
+
         try
         {
             RecalculateAutoHeights();
             var template = BuildWorkingCopy();
             var values = BuildDemoValues();
-            var bitmap = await Task.Run(() => VisualTemplateRenderer.Render(template, values));
+            var bitmap = await Task.Run(() => RenderForOutput(template, values));
 
+            var kind = IsLabelMode ? PrintJobKind.Etiqueta : PrintJobKind.Modelo;
             var document = new PrintDocument
             {
                 Bitmap = bitmap,
-                Kind = PrintJobKind.Modelo,
-                Title = template.Name,
+                Kind = kind,
+                Title = IsLabelMode ? $"{template.Name} (teste)" : template.Name,
             };
 
+            var labelSettings = _host.Services.Settings.Labels;
             var result = await _host.Services.Printer.PrintAsync(
-                document, _host.Services.Settings.Printer);
+                document,
+                _host.Services.Settings.Printer,
+                null,
+                default,
+                IsLabelMode ? labelSettings.Energy : null,
+                IsLabelMode ? labelSettings.Speed : null);
 
             _host.Services.JobRecorded?.Invoke(new PrintHistoryEntry
             {
                 Title = document.Title,
-                Kind = PrintJobKind.Modelo,
+                Kind = kind,
                 Status = result.Status,
                 ErrorMessage = result.ErrorMessage,
                 WasSimulated = result.WasSimulated,
@@ -2289,7 +2341,9 @@ public sealed partial class VisualEditorViewModel : ViewModelBase
             });
 
             StatusMessage = result.Success
-                ? "Documento de teste impresso (valores de exemplo)."
+                ? (IsLabelMode
+                    ? "Etiqueta de teste impressa (valores de exemplo)."
+                    : "Documento de teste impresso (valores de exemplo).")
                 : $"Falha na impressão: {result.ErrorMessage}";
         }
         catch (Exception ex)

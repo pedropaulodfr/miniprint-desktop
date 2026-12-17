@@ -28,6 +28,8 @@ físico está marcado abaixo.
 | Modo simulado (sem papel) | funcional |
 | Estado do equipamento (`0xA3`: papel, tampa, cabeçote, bateria fraca) | **validado no equipamento** |
 | **Modelos de documento** (criar, campos dinâmicos, preencher, imprimir) | **funcional** — ver [`docs/MODELOS.md`](docs/MODELOS.md) |
+| **Etiquetas adesivas** (formatos, editor, códigos, lote, prévia) | **funcional** — ver [`docs/ETIQUETAS.md`](docs/ETIQUETAS.md) |
+| Código de barras Code 128/39/EAN-13/EAN-8 e QR Code | implementado e validado por testes de codificação/decodificação |
 | Histórico, configurações, diagnóstico e exportação de log | funcional |
 
 A tabela de resultados do que foi testado está em
@@ -49,7 +51,7 @@ completar a validação no papel em [`docs/TESTES-FISICOS.md`](docs/TESTES-FISIC
 
 ### Opção 1 — Instalador (recomendado)
 
-Execute `MiniPrint-Setup-1.0.0.exe`.
+Execute `MiniPrint-Setup-1.3.0.exe`.
 
 > **Aviso do Windows:** o instalador não é assinado com certificado comercial, então
 > o SmartScreen pode mostrar "O Windows protegeu o seu PC". Clique em
@@ -65,7 +67,7 @@ Execute `MiniPrint-Setup-1.0.0.exe`.
 
 ### Opção 2 — Portátil
 
-Descompacte `MiniPrintDesktop-1.0.0-portable.zip` em qualquer pasta e execute
+Descompacte `MiniPrintDesktop-1.3.0-portable.zip` em qualquer pasta e execute
 `MiniPrint.exe`. Não escreve no registro do Windows; os dados continuam em
 `%LOCALAPPDATA%\MiniPrintDesktop`.
 
@@ -145,7 +147,7 @@ ordens de serviço.
 - **Editor de blocos**: o modo anterior, em fluxo, mantido para os modelos já
   existentes (com conversão para o editor visual).
 - **Campos dinâmicos**: texto curto, texto longo, número, valor monetário, data,
-  CPF, CNPJ, telefone e lista de opções — com máscara, validação e campo
+  hora, CPF, CNPJ, telefone e lista de opções — com máscara, validação e campo
   obrigatório.
 - **Preenchimento**: o formulário é gerado automaticamente; a pré-visualização
   usa o mesmo renderizador da impressão.
@@ -155,6 +157,35 @@ ordens de serviço.
 
 Guia de uso: [`docs/MODELOS.md`](docs/MODELOS.md) · Como o editor funciona por
 dentro: [`docs/EDITOR-DE-MODELOS.md`](docs/EDITOR-DE-MODELOS.md).
+
+## Etiquetas adesivas
+
+A aba **Etiquetas** cria e imprime etiquetas em papel térmico adesivo, usando a
+mesma conexão Bluetooth e o mesmo raster do modo convencional.
+
+- **Dois modos de papel**: comum e adesivo, selecionáveis na tela Imprimir, na
+  aba Etiquetas e nas configurações. O modo escolhido é lembrado entre sessões.
+- **Formatos de papel** (contínuo ou pré-cortado) com largura, altura, margens,
+  espaçamentos, colunas por linha, início do rolo e deslocamento — em
+  milímetros, convertidos para pontos (1 ponto = 0,125 mm, 8 pontos = 1 mm).
+  Predefinições de 20×30 a 50×50 mm, editáveis e reutilizáveis.
+- **Editor visual** reaproveitado da aba Modelos, com área física fixa, limites
+  da etiqueta, elementos fora da área destacados e validação de legibilidade.
+- **Códigos** Code 128, Code 39, EAN-13, EAN-8 e QR Code, com margem de
+  segurança e leitura validada nos testes automatizados.
+- **Modelos de etiqueta** com campos dinâmicos, exemplos prontos (produto,
+  preço, identificação, endereço e validade), importação e exportação.
+- **Lote**: todas iguais ou com conteúdos diferentes, cópias, numeração
+  sequencial, até 250 etiquetas por trabalho.
+- **Pré-visualização** exata em 1 bit, ampliação de 1× a 8×, margem de segurança
+  tracejada, prévia da tira inteira e exportação em PNG.
+- **Avanço manual** de uma etiqueta, do início do rolo ou em milímetros, pelo
+  comando `0xA1`.
+
+> **Sem sensor de gap:** a SC03h-5718 não tem sensor de gap, marca preta nem
+> calibração automática identificados no protocolo. O alinhamento do rolo é
+> manual e o espaçamento vem da configuração do formato. Nenhum comando foi
+> inventado. Detalhes em [`docs/ETIQUETAS.md`](docs/ETIQUETAS.md).
 
 ## Ajuste de qualidade
 
@@ -245,14 +276,14 @@ Comandos que gastam papel exigem `--confirmar`.
 ```
 MiniPrint-Desktop/
 ├── src/
-│   ├── MiniPrint.Core/          modelos, configurações, histórico, log, templates
+│   ├── MiniPrint.Core/          modelos, configurações, histórico, log, templates, etiquetas
 │   ├── MiniPrint.Protocol/      frames, CRC-8, raster, sequência, cliente, simulador
-│   ├── MiniPrint.Imaging/       texto, imagem, modelos, dithering, 384 pontos
+│   ├── MiniPrint.Imaging/       texto, imagem, modelos, etiquetas, códigos, dithering
 │   ├── MiniPrint.Bluetooth/     descoberta BLE e transporte GATT (WinRT)
 │   ├── MiniPrint.Desktop/       interface WPF (MVVM)
 │   └── MiniPrint.Diagnostics/   ferramenta de linha de comando
-├── tests/MiniPrint.Tests/       222 testes automatizados
-├── docs/                        protocolo, modelos, testes físicos, diagnóstico, arquitetura
+├── tests/MiniPrint.Tests/       318 testes automatizados
+├── docs/                        protocolo, modelos, etiquetas, testes físicos, arquitetura
 ├── installer/                   script do Inno Setup
 └── assets/                      ícone e logotipo
 ```
@@ -290,7 +321,7 @@ dotnet publish src\MiniPrint.Diagnostics\MiniPrint.Diagnostics.csproj -c Release
 & "tools\InnoSetup\ISCC.exe" installer\MiniPrint.iss
 ```
 
-Verificação automática da interface (abre a janela, percorre as cinco abas e
+Verificação automática da interface (abre a janela, percorre as sete abas e
 grava um relatório de erros de binding):
 
 ```powershell
@@ -317,6 +348,9 @@ publish\singlefile\MiniPrint.exe --selftest
   pode variar por unidade.
 - Não há suporte a compressão de imagem (não usada pela SC03h).
 - Apenas impressoras de 384 pontos foram consideradas no fluxo da interface.
+- **Etiquetas:** não há sensor de gap nem marca preta no protocolo; o
+  alinhamento do rolo é manual e o espaçamento é o configurado. Larguras acima de
+  48 mm não cabem no cabeçote. Ver [`docs/ETIQUETAS.md`](docs/ETIQUETAS.md).
 
 ## Solução de problemas
 
@@ -344,7 +378,9 @@ em `LICENSE.txt`:
 - [NaitLee/Cat-Printer](https://github.com/NaitLee/Cat-Printer) (módulos de
   protocolo em CC0-1.0);
 - [bitbank2/Thermal_Printer](https://github.com/bitbank2/Thermal_Printer)
-  (Apache-2.0).
+  (Apache-2.0);
+- [ZXing.Net](https://github.com/micjahn/ZXing.Net) (Apache-2.0), usado apenas
+  para codificar códigos de barras e QR Codes.
 
 Nenhum código desses projetos foi copiado; foram usados fatos de protocolo
 (identificadores, bytes de comando, formato de frame) confirmados no equipamento

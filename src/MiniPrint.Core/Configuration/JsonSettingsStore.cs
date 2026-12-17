@@ -26,6 +26,12 @@ public static class AppPaths
 
     public static string TemplatesFile => Path.Combine(DataDirectory, "templates.json");
 
+    /// <summary>Modelos de etiquetas adesivas (separados dos modelos de documento).</summary>
+    public static string LabelsFile => Path.Combine(DataDirectory, "labels.json");
+
+    /// <summary>Formatos de papel adesivo salvos pelo usuário.</summary>
+    public static string LabelFormatsFile => Path.Combine(DataDirectory, "label-formats.json");
+
     public static string ExportsDirectory
     {
         get

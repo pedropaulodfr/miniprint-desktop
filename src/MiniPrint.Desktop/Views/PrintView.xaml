@@ -1,6 +1,7 @@
 <UserControl x:Class="MiniPrint.Desktop.Views.PrintView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MiniPrint.Desktop.Controls"
              Background="Transparent">
 
     <Grid Margin="{StaticResource PagePadding}">
@@ -20,9 +21,26 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0">
-                    <TextBlock Text="Nova impressão" Style="{StaticResource PageTitle}" />
-                    <TextBlock Style="{StaticResource PageSubtitle}"
-                               Text="Escreva um texto ou importe uma imagem. A pré-visualização mostra o resultado exato em 384 pontos." />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Nova impressão" Style="{StaticResource PageTitle}" />
+                            <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
+                                       Text="Escreva um texto ou importe uma imagem. A pré-visualização mostra o resultado exato em 384 pontos." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,4,0,0">
+                            <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="8" Padding="12,7">
+                                <TextBlock Text="Papel comum" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBrush}" />
+                            </Border>
+                            <Button Content="Papel adesivo" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding SwitchToAdhesiveModeCommand}" Margin="8,0,0,0"
+                                    ToolTip="Criar e imprimir etiquetas em papel térmico adesivo" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
 
                 <TabControl Grid.Row="1"
@@ -66,7 +84,12 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Tamanho" Style="{StaticResource Label}" />
-                                            <TextBox Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Name="FontSizeBox"
+                                                     controls:NumericInput.Value="{Binding FontSize}"
+                                                     controls:NumericInput.Minimum="6"
+                                                     controls:NumericInput.Maximum="48"
+                                                     controls:NumericInput.DecimalDigits="1"
+                                                     ToolTip="Tamanho da fonte em pontos (6 a 48)" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="Alinhamento" Style="{StaticResource Label}" />
@@ -75,7 +98,12 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="6">
                                             <TextBlock Text="Entrelinhas" Style="{StaticResource Label}" />
-                                            <TextBox Text="{Binding LineSpacing, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Name="LineSpacingBox"
+                                                     controls:NumericInput.Value="{Binding LineSpacing}"
+                                                     controls:NumericInput.Minimum="0.8"
+                                                     controls:NumericInput.Maximum="2.5"
+                                                     controls:NumericInput.DecimalDigits="2"
+                                                     ToolTip="Espaçamento entre linhas (0,8 a 2,5)" />
                                         </StackPanel>
                                     </Grid>
 
@@ -91,19 +119,39 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="Margem esq." Style="{StaticResource Label}" />
-                                            <TextBox Text="{Binding MarginLeft, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Name="MarginLeftBox"
+                                                     controls:NumericInput.Value="{Binding MarginLeft}"
+                                                     controls:NumericInput.Minimum="0"
+                                                     controls:NumericInput.Maximum="100"
+                                                     controls:NumericInput.DecimalDigits="0"
+                                                     ToolTip="Margem esquerda em pontos (0 a 100)" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Margem dir." Style="{StaticResource Label}" />
-                                            <TextBox Text="{Binding MarginRight, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Name="MarginRightBox"
+                                                     controls:NumericInput.Value="{Binding MarginRight}"
+                                                     controls:NumericInput.Minimum="0"
+                                                     controls:NumericInput.Maximum="100"
+                                                     controls:NumericInput.DecimalDigits="0"
+                                                     ToolTip="Margem direita em pontos (0 a 100)" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="Margem sup." Style="{StaticResource Label}" />
-                                            <TextBox Text="{Binding MarginTop, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Name="MarginTopBox"
+                                                     controls:NumericInput.Value="{Binding MarginTop}"
+                                                     controls:NumericInput.Minimum="0"
+                                                     controls:NumericInput.Maximum="100"
+                                                     controls:NumericInput.DecimalDigits="0"
+                                                     ToolTip="Margem superior em pontos (0 a 100)" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="6">
                                             <TextBlock Text="Margem inf." Style="{StaticResource Label}" />
-                                            <TextBox Text="{Binding MarginBottom, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Name="MarginBottomBox"
+                                                     controls:NumericInput.Value="{Binding MarginBottom}"
+                                                     controls:NumericInput.Minimum="0"
+                                                     controls:NumericInput.Maximum="100"
+                                                     controls:NumericInput.DecimalDigits="0"
+                                                     ToolTip="Margem inferior em pontos (0 a 100)" />
                                         </StackPanel>
                                     </Grid>
 

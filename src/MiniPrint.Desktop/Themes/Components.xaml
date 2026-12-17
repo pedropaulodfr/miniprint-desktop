@@ -217,7 +217,8 @@
                                 HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal" IsItemsHost="True" />
                         </Border>
-                        <ContentPresenter Grid.Row="1" ContentSource="SelectedContent" />
+                        <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1"
+                                          ContentSource="SelectedContent" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

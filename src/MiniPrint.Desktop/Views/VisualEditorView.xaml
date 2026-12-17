@@ -49,6 +49,12 @@
                              ToolTip="Nome do documento. É o título mostrado aqui e na lista de modelos." />
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="4,1,0,0">
+                        <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="4"
+                                Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                Visibility="{Binding IsLabelMode, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding EditorKindText}" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}" />
+                        </Border>
                         <Ellipse Width="7" Height="7" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
@@ -222,6 +228,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Button Style="{StaticResource PaletteItemButton}"
+                                                            AutomationProperties.Name="{Binding Label}"
                                                             PreviewMouseLeftButtonDown="OnPaletteItemMouseDown"
                                                             PreviewMouseMove="OnPaletteItemMouseMove"
                                                             ToolTip="{Binding Hint}">
@@ -454,6 +461,33 @@
                                                             </Border.Style>
                                                         </Border>
 
+                                                        <!-- Código de barras / QR: esquema no canvas; o resultado real está na prévia -->
+                                                        <Border BorderBrush="#94A3B8" BorderThickness="1" Background="#F8FAFC"
+                                                                IsHitTestVisible="False"
+                                                                Visibility="{Binding IsCode, Converter={StaticResource BoolToVisibility}}">
+                                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="2">
+                                                                <TextBlock Text="▮▯▮▯▮" FontFamily="{StaticResource MonoFont}"
+                                                                           FontSize="11" HorizontalAlignment="Center"
+                                                                           Foreground="#334155" />
+                                                                <TextBlock Text="{Binding CodeSummary}"
+                                                                           FontFamily="{StaticResource MonoFont}" FontSize="9"
+                                                                           HorizontalAlignment="Center"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <!-- Fora da área física da etiqueta -->
+                                                        <Border BorderBrush="{StaticResource DangerBrush}" BorderThickness="2"
+                                                                IsHitTestVisible="False"
+                                                                Visibility="{Binding IsOutOfBounds, Converter={StaticResource BoolToVisibility}}" />
+                                                        <Border Background="{StaticResource DangerBrush}" CornerRadius="4"
+                                                                Padding="4,1" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                                Margin="0,-11,-11,0" IsHitTestVisible="False"
+                                                                Visibility="{Binding IsOutOfBounds, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Text="Fora da área" FontSize="8" FontWeight="SemiBold"
+                                                                       Foreground="White" />
+                                                        </Border>
+
                                                         <!-- Contorno de seleção -->
                                                         <Border BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
                                                                 IsHitTestVisible="False"
@@ -623,7 +657,24 @@
                                 <TextBlock Text="Descrição" Style="{StaticResource Label}" Margin="0,8,0,4" />
                                 <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
 
-                                <Grid Margin="0,8,0,0">
+                                <!-- Etiqueta: a área física vem do formato de papel -->
+                                <StackPanel Visibility="{Binding IsLabelMode, Converter={StaticResource BoolToVisibility}}">
+                                    <Border Style="{StaticResource Divider}" />
+                                    <TextBlock Text="Área física da etiqueta" Style="{StaticResource Label}" />
+                                    <TextBlock Text="{Binding LabelFormatText}" Style="{StaticResource Value}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding LabelOutOfBoundsText}" Style="{StaticResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <Button Content="Ajustar área ao formato" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding FitLayoutToFormatCommand}"
+                                            HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                    <TextBlock Text="{Binding LabelValidationText}" Style="{StaticResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    <Border Style="{StaticResource Divider}" />
+                                </StackPanel>
+
+                                <Grid Margin="0,8,0,0"
+                                      Visibility="{Binding IsLabelMode, Converter={StaticResource InverseBoolToVisibility}}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="8" />
@@ -648,7 +699,8 @@
                                 </Grid>
 
                                 <CheckBox Content="Altura automática do documento" IsChecked="{Binding AutoHeight}"
-                                          Margin="0,8,0,0" />
+                                          Margin="0,8,0,0"
+                                          Visibility="{Binding IsLabelMode, Converter={StaticResource InverseBoolToVisibility}}" />
                                 <CheckBox Content="Salvar rascunho automaticamente" IsChecked="{Binding AutoSaveEnabled}"
                                           Margin="0,4,0,0"
                                           ToolTip="Guarda um rascunho durante a edição para recuperar em caso de fechamento inesperado" />
@@ -814,6 +866,36 @@
                                     <TextBlock Text="Espessura da borda" Style="{StaticResource Label}" />
                                     <TextBox Text="{Binding SelectedElement.Thickness, UpdateSourceTrigger=LostFocus}" />
                                     <CheckBox Content="Preenchido" IsChecked="{Binding SelectedElement.Filled}" />
+                                </StackPanel>
+
+                                <!-- Código de barras e QR Code -->
+                                <StackPanel Visibility="{Binding SelectedIsCode, Converter={StaticResource BoolToVisibility}}">
+                                    <Border Style="{StaticResource Divider}" />
+                                    <TextBlock Text="Código" Style="{StaticResource SectionHeader}" Margin="0" />
+                                    <TextBlock Text="Conteúdo" Style="{StaticResource Label}" />
+                                    <TextBox Text="{Binding SelectedElement.BarcodeContent, UpdateSourceTrigger=PropertyChanged}"
+                                             FontFamily="{StaticResource MonoFont}" />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                                               Text="Aceita campos dinâmicos, por exemplo {{codigo}}. O código só é impresso depois de preenchido." />
+
+                                    <StackPanel Visibility="{Binding SelectedIsBarcode, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Simbologia" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                                        <ComboBox ItemsSource="{Binding BarcodeSymbologies}"
+                                                  SelectedItem="{Binding SelectedElement.BarcodeSymbology}" />
+                                        <CheckBox Content="Mostrar o conteúdo sob as barras" Margin="0,8,0,0"
+                                                  IsChecked="{Binding SelectedElement.ShowBarcodeText}" />
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding SelectedIsQr, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Correção de erro" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                                        <ComboBox ItemsSource="{Binding QrErrorLevels}"
+                                                  SelectedItem="{Binding SelectedElement.QrErrorLevel}" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="Margem de segurança (módulos)" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                                    <TextBox Text="{Binding SelectedElement.BarcodeMargin, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                                               Text="As barras e a área em volta são desenhadas em 1 bit; a pré-visualização mostra o resultado exato." />
                                 </StackPanel>
 
                                 <!-- Campo dinâmico -->

@@ -6,6 +6,15 @@ namespace MiniPrint.Desktop;
 
 public sealed class MainViewModel : ViewModelBase
 {
+    /// <summary>Índices das abas na navegação lateral (ordem do MainWindow.xaml).</summary>
+    public const int PrintTab = 0;
+    public const int PrinterTab = 1;
+    public const int LabelsTab = 2;
+    public const int TemplatesTab = 3;
+    public const int HistoryTab = 4;
+    public const int SettingsTab = 5;
+    public const int DiagnosticsTab = 6;
+
     private readonly AppServices _services;
     private int _selectedTab;
 
@@ -18,6 +27,7 @@ public sealed class MainViewModel : ViewModelBase
         Settings = new SettingsViewModel(services);
         Printer = new PrinterViewModel(services);
         Templates = new TemplatesViewModel(services);
+        Labels = new LabelsViewModel(services);
 
         // Qualquer tela pode registrar um trabalho no histórico.
         services.JobRecorded = entry =>
@@ -37,6 +47,15 @@ public sealed class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(FooterStatus));
             });
 
+        // O modo de papel é compartilhado: a troca navega para a aba certa.
+        Print.ModeChanged = OnPaperModeChanged;
+        Labels.ModeChanged = OnPaperModeChanged;
+        Settings.PaperModeChanged = OnPaperModeChanged;
+
+        _selectedTab = services.Settings.PaperMode == MiniPrint.Core.Labels.PaperMode.Adesivo
+            ? LabelsTab
+            : PrintTab;
+
         services.Printer.StateChanged += (_, _) =>
         {
             Diagnostics.RefreshConnection();
@@ -51,11 +70,23 @@ public sealed class MainViewModel : ViewModelBase
 
     public TemplatesViewModel Templates { get; }
 
+    public LabelsViewModel Labels { get; }
+
     public HistoryViewModel History { get; }
 
     public SettingsViewModel Settings { get; }
 
     public DiagnosticsViewModel Diagnostics { get; }
+
+    private void OnPaperModeChanged(MiniPrint.Core.Labels.PaperMode mode)
+    {
+        SelectedTab = mode == MiniPrint.Core.Labels.PaperMode.Adesivo ? LabelsTab : PrintTab;
+        OnPropertyChanged(nameof(PaperModeText));
+    }
+
+    public string PaperModeText => _services.Settings.PaperMode == MiniPrint.Core.Labels.PaperMode.Adesivo
+        ? "Papel adesivo"
+        : "Papel comum";
 
     public int SelectedTab
     {

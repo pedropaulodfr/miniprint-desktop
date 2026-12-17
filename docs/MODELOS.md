@@ -10,6 +10,11 @@ quantas vezes quiser, preenchendo apenas os dados que mudam.
 Fluxo: **criar o modelo → definir os campos → salvar → escolher o modelo →
 preencher → visualizar → imprimir.**
 
+> Para **etiquetas adesivas** há uma aba própria (**Etiquetas**), com formato de
+> papel, áreas fixas, códigos de barras/QR e impressão em lote. O editor e os
+> campos dinâmicos são os mesmos descritos aqui. Veja
+> [`ETIQUETAS.md`](ETIQUETAS.md).
+
 ---
 
 ## 1. Listagem
@@ -79,6 +84,7 @@ pontos.
 | Número | valida e normaliza (aceita vírgula) |
 | Valor monetário | aceita `150`, `150,00`, `1.234,56`, `R$ 150,00`; imprime `1.234,56` |
 | Data | seletor de data; imprime `dd/mm/aaaa` |
+| Hora | texto `hh:mm`; imprime no formato 24 h |
 | CPF | máscara `000.000.000-00` e validação dos dígitos verificadores |
 | CNPJ | máscara `00.000.000/0000-00` e validação dos dígitos |
 | Telefone | máscara `(00) 00000-0000` (10 ou 11 dígitos) |

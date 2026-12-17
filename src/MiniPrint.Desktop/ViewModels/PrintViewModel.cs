@@ -105,7 +105,17 @@ public sealed class PrintViewModel : ViewModelBase
         SavePreviewCommand = new AsyncRelayCommand(_ => SavePreviewAsync(), _ => _previewBitmap is not null, HandleError);
         SaveJobBytesCommand = new AsyncRelayCommand(_ => SaveJobBytesAsync(), _ => _previewBitmap is not null, HandleError);
 
+        SwitchToAdhesiveModeCommand = new RelayCommand(_ => RequestMode(MiniPrint.Core.Labels.PaperMode.Adesivo));
+        SwitchToConventionalModeCommand = new RelayCommand(_ => RequestMode(MiniPrint.Core.Labels.PaperMode.Convencional));
+
         _ = RenderPreviewAsync();
+    }
+
+    private void RequestMode(MiniPrint.Core.Labels.PaperMode mode)
+    {
+        _services.Settings.PaperMode = mode;
+        _services.SaveSettings();
+        ModeChanged?.Invoke(mode);
     }
 
     public ObservableCollection<string> FontFamilies { get; } = new()
@@ -144,6 +154,15 @@ public sealed class PrintViewModel : ViewModelBase
     public AsyncRelayCommand SavePreviewCommand { get; }
 
     public AsyncRelayCommand SaveJobBytesCommand { get; }
+
+    /// <summary>Pedido de troca para o modo adesivo (a janela principal navega).</summary>
+    public Action<MiniPrint.Core.Labels.PaperMode>? ModeChanged { get; set; }
+
+    public RelayCommand SwitchToAdhesiveModeCommand { get; }
+
+    public RelayCommand SwitchToConventionalModeCommand { get; }
+
+    public bool IsConventionalMode => true;
 
     // ---------- estado ----------
 
@@ -415,8 +434,8 @@ public sealed class PrintViewModel : ViewModelBase
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Escolher imagem",
-            Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|Bitmap (*.bmp)|*.bmp",
+            Title = "Escolher imagem ou PDF",
+            Filter = "Imagens e PDF|*.png;*.jpg;*.jpeg;*.bmp;*.pdf|PDF (*.pdf)|*.pdf|Imagens|*.png;*.jpg;*.jpeg;*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|Bitmap (*.bmp)|*.bmp",
             CheckFileExists = true,
         };
 
@@ -435,7 +454,7 @@ public sealed class PrintViewModel : ViewModelBase
             var original = PreviewRenderer.TryLoadFile(path);
             if (original is null)
             {
-                StatusMessage = "Não foi possível abrir a imagem selecionada.";
+                StatusMessage = "Não foi possível abrir o arquivo selecionado (imagem ou PDF).";
                 return;
             }
 
@@ -459,7 +478,7 @@ public sealed class PrintViewModel : ViewModelBase
     public async Task LoadDroppedFileAsync(string path)
     {
         var extension = Path.GetExtension(path).ToLowerInvariant();
-        if (extension is ".png" or ".jpg" or ".jpeg" or ".bmp")
+        if (extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".pdf")
         {
             await LoadImageAsync(path);
         }

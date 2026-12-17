@@ -8,6 +8,9 @@ public enum PrintJobKind
 
     /// <summary>Documento gerado a partir de um modelo preenchido.</summary>
     Modelo,
+
+    /// <summary>Etiqueta adesiva (individual ou lote) gerada pelo modo adesivo.</summary>
+    Etiqueta,
 }
 
 public enum PrintJobStatus

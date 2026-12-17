@@ -68,14 +68,19 @@ public sealed class ImagePrintOptions
 
 public static class ImageProcessor
 {
-    /// <summary>Carrega PNG, JPG/JPEG ou BMP e devolve uma cópia independente do arquivo.</summary>
+    /// <summary>Carrega PNG, JPG/JPEG, BMP ou PDF e devolve uma cópia independente do arquivo.</summary>
     public static Bitmap Load(string path)
     {
         var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension == ".pdf")
+        {
+            return PdfRasterizer.Load(path);
+        }
+
         if (extension is not (".png" or ".jpg" or ".jpeg" or ".bmp"))
         {
             throw new NotSupportedException(
-                $"Formato '{extension}' não suportado. Use PNG, JPG/JPEG ou BMP.");
+                $"Formato '{extension}' não suportado. Use PNG, JPG/JPEG, BMP ou PDF.");
         }
 
         // Abrir via stream evita manter o arquivo travado.
