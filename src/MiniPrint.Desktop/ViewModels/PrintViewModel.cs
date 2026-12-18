@@ -52,6 +52,8 @@ public sealed class PrintViewModel : ViewModelBase
     // Imagem
     private string? _imagePath;
     private string _imageFileName = string.Empty;
+    private string? _pdfPath;
+    private string _pdfFileName = string.Empty;
     private BitmapSource? _originalImage;
     private double _brightness = 1.0;
     private double _contrast = 1.0;
@@ -98,6 +100,8 @@ public sealed class PrintViewModel : ViewModelBase
 
         ChooseImageCommand = new AsyncRelayCommand(_ => ChooseImageAsync(), null, HandleError);
         ClearImageCommand = new RelayCommand(ClearImage);
+        ChoosePdfCommand = new AsyncRelayCommand(_ => ChoosePdfAsync(), null, HandleError);
+        ClearPdfCommand = new RelayCommand(ClearPdf);
         RefreshPreviewCommand = new AsyncRelayCommand(_ => RenderPreviewAsync(), null, HandleError);
         PrintCommand = new AsyncRelayCommand(_ => PrintAsync(null), CanPrint, HandleError);
         PrintTestCommand = new AsyncRelayCommand(_ => PrintTestPageAsync(), CanPrint, HandleError);
@@ -142,6 +146,10 @@ public sealed class PrintViewModel : ViewModelBase
     public AsyncRelayCommand ChooseImageCommand { get; }
 
     public RelayCommand ClearImageCommand { get; }
+
+    public AsyncRelayCommand ChoosePdfCommand { get; }
+
+    public RelayCommand ClearPdfCommand { get; }
 
     public AsyncRelayCommand RefreshPreviewCommand { get; }
 
@@ -249,6 +257,13 @@ public sealed class PrintViewModel : ViewModelBase
 
     public bool HasImage => _imagePath is not null;
 
+    public bool HasPdf => _pdfPath is not null;
+
+    /// <summary>Arquivo da aba ativa (1 = imagem, 2 = PDF); nulo na aba de texto.</summary>
+    private string? ActiveFilePath => _contentTab switch { 1 => _imagePath, 2 => _pdfPath, _ => null };
+
+    private string ActiveFileName => _contentTab == 2 ? _pdfFileName : _imageFileName;
+
     // ---------- texto ----------
 
     public string Text
@@ -337,6 +352,12 @@ public sealed class PrintViewModel : ViewModelBase
     {
         get => _imageFileName;
         private set => SetProperty(ref _imageFileName, value);
+    }
+
+    public string PdfFileName
+    {
+        get => _pdfFileName;
+        private set => SetProperty(ref _pdfFileName, value);
     }
 
     public BitmapSource? OriginalImage
@@ -434,8 +455,8 @@ public sealed class PrintViewModel : ViewModelBase
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Escolher imagem ou PDF",
-            Filter = "Imagens e PDF|*.png;*.jpg;*.jpeg;*.bmp;*.pdf|PDF (*.pdf)|*.pdf|Imagens|*.png;*.jpg;*.jpeg;*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|Bitmap (*.bmp)|*.bmp",
+            Title = "Escolher imagem",
+            Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|Bitmap (*.bmp)|*.bmp",
             CheckFileExists = true,
         };
 
@@ -444,33 +465,66 @@ public sealed class PrintViewModel : ViewModelBase
             return;
         }
 
-        await LoadImageAsync(dialog.FileName);
+        await LoadFileAsync(dialog.FileName);
     }
 
-    private async Task LoadImageAsync(string path)
+    private async Task ChoosePdfAsync()
     {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Escolher PDF",
+            Filter = "Documentos PDF (*.pdf)|*.pdf",
+            CheckFileExists = true,
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        await LoadFileAsync(dialog.FileName);
+    }
+
+    /// <summary>Carrega uma imagem (aba Imagem) ou um PDF (aba PDF), conforme a extensão.</summary>
+    private async Task LoadFileAsync(string path)
+    {
+        var isPdf = string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase);
+        var kindName = isPdf ? "PDF" : "Imagem";
+
         try
         {
             var original = PreviewRenderer.TryLoadFile(path);
             if (original is null)
             {
-                StatusMessage = "Não foi possível abrir o arquivo selecionado (imagem ou PDF).";
+                StatusMessage = isPdf
+                    ? "Não foi possível abrir o PDF (arquivo inválido ou protegido por senha)."
+                    : "Não foi possível abrir a imagem selecionada.";
                 return;
             }
 
-            _imagePath = path;
-            ImageFileName = Path.GetFileName(path);
-            OriginalImage = original;
-            OnPropertyChanged(nameof(HasImage));
-            ContentTab = 1;
+            if (isPdf)
+            {
+                _pdfPath = path;
+                PdfFileName = Path.GetFileName(path);
+                OnPropertyChanged(nameof(HasPdf));
+            }
+            else
+            {
+                _imagePath = path;
+                ImageFileName = Path.GetFileName(path);
+                OriginalImage = original;
+                OnPropertyChanged(nameof(HasImage));
+            }
 
-            StatusMessage = $"Imagem carregada: {ImageFileName}";
+            ContentTab = isPdf ? 2 : 1;
+
+            StatusMessage = $"{kindName} carregado: {Path.GetFileName(path)}";
             InvalidatePreview();
             await RenderPreviewAsync();
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Falha ao carregar imagem: {ex.Message}";
+            StatusMessage = $"Falha ao carregar {kindName}: {ex.Message}";
         }
     }
 
@@ -480,7 +534,7 @@ public sealed class PrintViewModel : ViewModelBase
         var extension = Path.GetExtension(path).ToLowerInvariant();
         if (extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".pdf")
         {
-            await LoadImageAsync(path);
+            await LoadFileAsync(path);
         }
         else if (extension is ".txt")
         {
@@ -497,6 +551,15 @@ public sealed class PrintViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasImage));
         InvalidatePreview();
         StatusMessage = "Imagem removida.";
+    }
+
+    private void ClearPdf()
+    {
+        _pdfPath = null;
+        PdfFileName = string.Empty;
+        OnPropertyChanged(nameof(HasPdf));
+        InvalidatePreview();
+        StatusMessage = "PDF removido.";
     }
 
     private void CancelPrint()
@@ -536,9 +599,9 @@ public sealed class PrintViewModel : ViewModelBase
             return;
         }
 
-        var kind = ContentTab == 1 && HasImage ? PrintJobKind.Image : PrintJobKind.Text;
+        var kind = ActiveFilePath is not null ? PrintJobKind.Image : PrintJobKind.Text;
         var title = kind == PrintJobKind.Image
-            ? ImageFileName
+            ? ActiveFileName
             : BuildTextTitle();
 
         var document = new PrintDocument
@@ -697,7 +760,7 @@ public sealed class PrintViewModel : ViewModelBase
                 _contentTab,
                 _text,
                 BuildTextSettings(),
-                _imagePath,
+                ActiveFilePath,
                 BuildImageOptions(),
                 _services.PaperWidth);
 
@@ -715,8 +778,8 @@ public sealed class PrintViewModel : ViewModelBase
             PreviewInfo = $"{bitmap.Width} pontos de largura × {bitmap.Height} linhas " +
                           $"({bitmap.Height * 0.125:0.0} mm de papel aprox.)";
 
-            StatusMessage = _contentTab == 1 && _imagePath is null
-                ? "Escolha uma imagem para imprimir."
+            StatusMessage = _contentTab is 1 or 2 && ActiveFilePath is null
+                ? (_contentTab == 2 ? "Escolha um PDF para imprimir." : "Escolha uma imagem para imprimir.")
                 : "Pré-visualização atualizada.";
         }
         catch (Exception ex)
@@ -743,7 +806,7 @@ public sealed class PrintViewModel : ViewModelBase
 
     private static MonochromeBitmap BuildBitmap(RenderRequest request)
     {
-        if (request.Tab == 1 && request.ImagePath is not null)
+        if (request.Tab is 1 or 2 && request.ImagePath is not null)
         {
             return ImageProcessor.ProcessFile(request.ImagePath, request.ImageOptions);
         }
@@ -807,7 +870,7 @@ public sealed class PrintViewModel : ViewModelBase
             return;
         }
 
-        var kind = ContentTab == 1 && HasImage ? PrintJobKind.Image : PrintJobKind.Text;
+        var kind = ActiveFilePath is not null ? PrintJobKind.Image : PrintJobKind.Text;
         var printer = _services.Settings.Printer;
         var energy = UseCustomEnergy
             ? (ushort)EnergyValue

@@ -21,7 +21,7 @@ físico está marcado abaixo.
 | Leitura de estado (`0xA3`) e versão (`0xA8` → `3.0.48`) | **validado no equipamento** |
 | Envio de trabalho de impressão (protocolo completo) | **validado no equipamento** |
 | Impressão de texto | **validado no equipamento** (texto legível no papel) |
-| Impressão de imagem (PNG/JPG/BMP) | **validado no equipamento** (página de teste impressa) |
+| Impressão de imagem (PNG/JPG/BMP) e PDF | **validado no equipamento** (página de teste impressa) |
 | Raster de 384 pontos, ordem dos bits e das linhas | **validado no papel** (régua e texto sem espelhamento) |
 | Meio-tom (Floyd-Steinberg, Atkinson, Bayer, limiar) | **validado no papel** (degradê com grão) |
 | Controle de fluxo XOFF/XON | implementado; simulador e testes unitários |
@@ -120,6 +120,12 @@ equipamento só aceita dados de varredura.
 
 Na aba **Imagem**, use **Escolher imagem...** ou arraste o arquivo para a janela.
 Formatos: **PNG, JPG/JPEG e BMP**.
+
+## Imprimir PDF
+
+Na aba **PDF**, use **Escolher PDF...** ou arraste o arquivo para a janela. Todas
+as páginas (até 30) são impressas em sequência, com os mesmos ajustes de brilho,
+contraste, recorte, meio-tom e intensidade da aba Imagem.
 
 - redimensionamento automático para 384 pontos preservando a proporção;
 - recorte por margens (esquerda, direita, topo, base);
